@@ -166,9 +166,10 @@ handleAuthenticatedArgs ("health" :: _ :: _) =
   reject "The health command does not take any arguments."
 handleAuthenticatedArgs ["health"] =
   Commands.health
-handleAuthenticatedArgs ("pr" :: args) =
+handleAuthenticatedArgs ("pr" :: args) = do
+  jira <- liftIO configureJira
   case (parsePrArgs args) of
-       Right args => Commands.pr args
+       Right args => Commands.pr jira args
        Left err   => exitError err
 handleAuthenticatedArgs ["reflect"] =
   Commands.reflect
@@ -184,22 +185,27 @@ handleAuthenticatedArgs @{config} ("graph" :: args) =
   case (parseGraphArgs args) of
        Right args => Commands.graph args
        Left err   => exitError err
-handleAuthenticatedArgs ("rq" :: "--dry" :: requestRest) =
-  Commands.request requestRest {dry=True}
-handleAuthenticatedArgs ("request" :: "--dry" :: requestRest) =
-  Commands.request requestRest {dry=True}
-handleAuthenticatedArgs ("rq" :: requestRest) =
-  Commands.request requestRest
-handleAuthenticatedArgs ("request" :: requestRest) =
-  Commands.request requestRest
+handleAuthenticatedArgs ("rq" :: "--dry" :: requestRest) = do
+  jira <- liftIO configureJira
+  Commands.request jira requestRest {dry=True}
+handleAuthenticatedArgs ("request" :: "--dry" :: requestRest) = do
+  jira <- liftIO configureJira
+  Commands.request jira requestRest {dry=True}
+handleAuthenticatedArgs ("rq" :: requestRest) = do
+  jira <- liftIO configureJira
+  Commands.request jira requestRest
+handleAuthenticatedArgs ("request" :: requestRest) = do
+  jira <- liftIO configureJira
+  Commands.request jira requestRest
 handleAuthenticatedArgs ("slow" :: args) =
   case (parseSlowArgs args) of
        Right args => Commands.slow args
        Left err   => exitError err
 handleAuthenticatedArgs ["label"] =
   reject "The label command expects one or more labels as arguments."
-handleAuthenticatedArgs ("label" :: label1 :: labels) =
-  Commands.label (label1 :: labels)
+handleAuthenticatedArgs ("label" :: label1 :: labels) = do
+  jira <- liftIO configureJira
+  Commands.label jira (label1 :: labels)
 
 -- error case:
 handleAuthenticatedArgs args =

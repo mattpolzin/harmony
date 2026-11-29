@@ -7,6 +7,7 @@ import Data.Either
 import Data.Fin.Extra
 import Data.Fuel
 import Data.GHIssue
+import Data.JiraIssue
 import Data.List
 import Data.List1
 import Data.Nat
@@ -24,6 +25,7 @@ import Issue
 
 import FFI.Concurrency
 import FFI.GitHub
+import FFI.Jira
 import JSON.Parser
 import Language.JSON.Accessors
 import System
@@ -554,14 +556,36 @@ githubInferredBranchInfo @{config} branch' =
     issueNumber : Maybe String
     issueNumber = parseGithubIssueNumber branch'.branch
 
-jiraInferredBranchInfo : TitleSlugPosition -> (branch : String) -> BranchInferredData
-jiraInferredBranchInfo position branch = go (parseJiraSlug branch)
+jiraInferredBranchInfo : Maybe Jira -> TitleSlugPosition -> (branch : String) -> Promise' BranchInferredData
+jiraInferredBranchInfo jira position branch = go (parseJiraSlug branch)
   where
-    go : Maybe String -> BranchInferredData
-    go slug =
+    buildBodyPrefix : (slug : Maybe String) -> Maybe ((branchName : String) -> Promise' String)
+    buildBodyPrefix slug =
+      case [| (jira, slug) |] of
+        Just (_, slug) => Just . const $ do
+          i <- getIssue slug
+          pure """
+               <!--
+               ## Jira Issue
+               \{i.summary}
+               --
+               \{removeCommentTags i.description}
+               -->
+               """
+        Nothing        => Nothing
+
+    suggestedTitle : (slug : Maybe String) -> Promise' (Maybe String)
+    suggestedTitle slug =
+      case [| (jira, slug) |] of
+        Just (_, slug) =>
+          Just . summary <$> getIssue slug
+        Nothing => pure Nothing
+
+    go : Maybe String -> Promise' BranchInferredData
+    go slug = do
       case position of
-           Prefix => (MkInferredData ((++ " - ") <$> slug) Nothing Nothing Nothing Nothing)
-           Suffix => (MkInferredData Nothing ((\s => "(\{s})") <$> slug) Nothing Nothing Nothing)
+           Prefix => pure (MkInferredData ((++ " - ") <$> slug) Nothing (buildBodyPrefix slug) !(suggestedTitle slug) Nothing)
+           Suffix => pure (MkInferredData Nothing ((\s => "(\{s})") <$> slug) (buildBodyPrefix slug) !(suggestedTitle slug) Nothing)
   
 
 ||| Get any inferred title prefix, body prefix, or default title from the
@@ -579,10 +603,10 @@ jiraInferredBranchInfo position branch = go (parseJiraSlug branch)
 ||| When the `addPrTreeDescription` Config option is set and a GitHub issue is
 ||| found, a tree of branches will be added to the body prefix if the `--into`
 ||| branch is not the configured `mainBranch`.
-getInferredBranchInfo : Config => Octokit => ConfiguredBranch -> Promise' BranchInferredData
-getInferredBranchInfo @{config} branch' =
+getInferredBranchInfo : Config => Octokit => Maybe Jira -> ConfiguredBranch -> Promise' BranchInferredData
+getInferredBranchInfo @{config} jira branch' =
     case config.branchParsing of
-         Jira   => pure (jiraInferredBranchInfo config.titleSlugPosition branch'.branch)
+         Jira   => jiraInferredBranchInfo jira config.titleSlugPosition branch'.branch
          --               ^ Jira slugs become a title prefix
          Github => githubInferredBranchInfo branch'
          None   => pure noInferredData
@@ -620,12 +644,13 @@ record IssueTemplate where
 ||| identified or created PR.
 export
 identifyOrCreatePR : Config => Octokit => 
-                     {default False markAsDraft : Bool}
+                     Maybe Jira
+                  -> {default False markAsDraft : Bool}
                   -> {default Nothing issueTemplate : Maybe IssueTemplate}
                   -> {default Nothing intoBranch : Maybe String}
                   -> (branch : String) 
                   -> Promise' CreatePRResult
-identifyOrCreatePR @{config} {markAsDraft} {issueTemplate} {intoBranch} branch = do
+identifyOrCreatePR @{config} jira {markAsDraft} {issueTemplate} {intoBranch} branch = do
   [openPr] <- listPRsForBranch config.org config.repo branch
     | [] => createIssueAndPR issueTemplate (parseGithubIssueNumber branch) config.ttyStdout
     | _  => reject "Multiple PRs for the current brach. Harmony only handles 1 PR per branch currently."
@@ -750,7 +775,7 @@ identifyOrCreatePR @{config} {markAsDraft} {issueTemplate} {intoBranch} branch =
         -- proceed to creating a PR
         putStrLn "Creating a new PR for the current branch (\{branch})."
         let branch' = MkConfiguredBranch branch (isBugfixBranch branch)
-        inferredBranchInfo <- getInferredBranchInfo branch'
+        inferredBranchInfo <- getInferredBranchInfo jira branch'
 
         baseBranch <- getBaseBranch intoBranch inferredBranchInfo.baseBranchGuess
 

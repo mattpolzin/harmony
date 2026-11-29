@@ -22,6 +22,8 @@ namespace ParseJiraSlug
         , parseJiraSlug "PROJ-1234-thing-one"
           -- lowercased
         , parseJiraSlug "proj-1234-thing-one"
+          -- number in slug prefix
+        , parseJiraSlug "feature/PROJ1-1234/thing-one"
         ]
     ==> [ Just "PROJ-1234"
         , Just "PROJ-1234"
@@ -38,6 +40,8 @@ namespace ParseJiraSlug
         , Just "PROJ-1234"
         --
         , Just "proj-1234"
+        --
+        , Just "PROJ1-1234"
         ]
   testIssueSlug = MkTTest
 
@@ -46,8 +50,10 @@ namespace ParseJiraSlug
         [ parseJiraSlug "1234/hello"
         , parseJiraSlug "feature1234/hello"
         , parseJiraSlug "PROJ1234"
+        , parseJiraSlug "PROJ-A1234" -- not all numbers after dash
         ]
     ==> [ Nothing
+        , Nothing
         , Nothing
         , Nothing
         ]

@@ -87,10 +87,11 @@ reflect = reflectOnSelf
 ||| `harmony label <label> ...`.
 export
 label : Config => Octokit =>
-        (labels : List String)
+        Maybe Jira
+     -> (labels : List String)
      -> Promise' ()
-label @{config} labels =
-  do Actual _ openPr <- identifyOrCreatePR !currentBranch
+label @{config} jira labels =
+  do Actual _ openPr <- identifyOrCreatePR jira !currentBranch
        | Hypothetical _ => reject "You cannot label a PR that has not been created yet and you cannot create the PR in this non-TTY shell"
      let finalLabels = unslugifyLabel config.repoLabels <$> labels
      allLabels <- addLabels openPr finalLabels
@@ -217,9 +218,10 @@ parsePrArgs args =
 ||| to the new or current PR.
 export
 pr : Config => Octokit =>
-     (args : List PrArg)
+     Maybe Jira
+  -> (args : List PrArg)
   -> Promise' ()
-pr @{config} args = do
+pr @{config} jira args = do
   let markAsDraft = isJust $ find (\case Draft => True; _ => False) args
   let markAsReady = isJust $ find (\case Ready => True; _ => False) args
   let conflictingDraftReadyArgs = markAsDraft && markAsReady
@@ -232,13 +234,13 @@ pr @{config} args = do
   when projectWithoutIssue $
     reject "You cannot currently set a project for a PR when not creating an issue. This limitation will be lifted later."
 
-  Actual actionTaken pr <- identifyOrCreatePR {markAsDraft} {issueTemplate} {intoBranch} !currentBranch
+  Actual actionTaken pr <- identifyOrCreatePR jira {markAsDraft} {issueTemplate} {intoBranch} !currentBranch
     | Hypothetical url => putStrLn url
   case actionTaken of
        Identified => if printTree then printPrTree pr else putStrLn pr.webURI
        Created    => if printTree then printPrTree pr else pure ()
   when (not $ null labelSlugs) $
-    label labelSlugs
+    label jira labelSlugs
   whenJust intoBranch $ \branch =>
     if not (branch `isSuffixOf` pr.baseRef)
       then reject "Setting the --into branch (base ref) for an existing PR is not supported (yet). Base ref will remain \{pr.baseRef}"
@@ -321,18 +323,19 @@ upstreamPrsJsonStr fuel branch = do
 ||| `harmony request ...`.
 export
 request : Config => Octokit => 
-         (requestArgs : List String) 
+         Maybe Jira
+      -> (requestArgs : List String) 
       -> {default False dry : Bool} 
       -> Promise' ()
-request args {dry} = do
+request jira args {dry} = do
   let (forcedReviewers, teamNames, labelSlugs) = partitionedArgs
   if (null forcedReviewers && null teamNames)
      then reject "The request command expects one or more names of GitHub Teams or Users as arguments."
-     else do Actual _ openPr <- identifyOrCreatePR !currentBranch
+     else do Actual _ openPr <- identifyOrCreatePR jira !currentBranch
                | Hypothetical _ => reject "You cannot request review on a PR that has not been created yet and you cannot create the PR in this non-TTY shell"
              requestReviewers openPr teamNames forcedReviewers {dry}
              when (not (null labelSlugs || dry)) $
-               label labelSlugs
+               label jira labelSlugs
   where
     -- partition args into user logins, team slugs, and label slugs
     partitionedArgs : (List String, List String, List String)
