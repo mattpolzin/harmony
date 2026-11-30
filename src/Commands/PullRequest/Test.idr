@@ -39,10 +39,10 @@ namespace IssueBodyPrefix
   relatedToIssueStrTest3 = Refl
 
 namespace JiraInferredBranchInfo
-  prefixTitle : jiraInferredBranchInfo Prefix "PROJ-1234-hello-world" ==> MkInferredData (Just "PROJ-1234 - ") Nothing Nothing Nothing Nothing
+  prefixTitle : jiraInferredBranchInfo' Prefix (Just "PROJ-1234") ==> MkInferredData (Just "PROJ-1234 - ") Nothing Nothing Nothing Nothing
   prefixTitle = MkTTest
 
-  suffixTitle : jiraInferredBranchInfo Suffix "PROJ-1234-hello-world" ==> MkInferredData Nothing (Just "(PROJ-1234)") Nothing Nothing Nothing
+  suffixTitle : jiraInferredBranchInfo' Suffix (Just "PROJ-1234") ==> MkInferredData Nothing (Just "(PROJ-1234)") Nothing Nothing Nothing
   suffixTitle = MkTTest
 
 namespace RenderPrTree

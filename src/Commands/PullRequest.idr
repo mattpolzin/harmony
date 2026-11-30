@@ -556,6 +556,12 @@ githubInferredBranchInfo @{config} branch' =
     issueNumber : Maybe String
     issueNumber = parseGithubIssueNumber branch'.branch
 
+jiraInferredBranchInfo' : TitleSlugPosition -> (slug : Maybe String) -> BranchInferredData
+jiraInferredBranchInfo' position slug =
+  case position of
+       Prefix => MkInferredData ((++ " - ") <$> slug) Nothing Nothing Nothing Nothing
+       Suffix => MkInferredData Nothing ((\s => "(\{s})") <$> slug) Nothing Nothing Nothing
+
 jiraInferredBranchInfo : Maybe Jira -> TitleSlugPosition -> (branch : String) -> Promise' BranchInferredData
 jiraInferredBranchInfo jira position branch = go (parseJiraSlug branch)
   where
@@ -582,10 +588,13 @@ jiraInferredBranchInfo jira position branch = go (parseJiraSlug branch)
         Nothing => pure Nothing
 
     go : Maybe String -> Promise' BranchInferredData
-    go slug = do
-      case position of
-           Prefix => pure (MkInferredData ((++ " - ") <$> slug) Nothing (buildBodyPrefix slug) !(suggestedTitle slug) Nothing)
-           Suffix => pure (MkInferredData Nothing ((\s => "(\{s})") <$> slug) (buildBodyPrefix slug) !(suggestedTitle slug) Nothing)
+    go slug =
+      let info = jiraInferredBranchInfo' position slug
+          buildBodyPrefix = buildBodyPrefix slug
+          defaultTitle = suggestedTitle slug
+      in  pure ({ buildBodyPrefix := buildBodyPrefix
+                , defaultTitle := !defaultTitle
+                } info)
   
 
 ||| Get any inferred title prefix, body prefix, or default title from the
