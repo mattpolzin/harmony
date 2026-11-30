@@ -29,6 +29,17 @@ export
 jira : (username, authToken, hostname : String) -> IO Jira
 jira username authToken hostname = JConfig <$> (primIO $ prim__config username authToken hostname)
 
+%foreign jira_ffi "hostname"
+prim__hostname : Ptr JiraRef -> String
+
+export
+hostname : Jira -> String
+hostname (JConfig ptr) = prim__hostname ptr
+
+export
+issueURI : (hostname : String) -> (slug : String) -> String
+issueURI hostname slug = "https://\{hostname}/browse/\{slug}"
+
 %foreign jira_ffi "list_issue_refs"
 prim__listIssueRefs : Ptr JiraRef
                   -> (jql : String)
@@ -72,21 +83,30 @@ listCurrentUserAssignedIssueRefs : Jira =>
                                    Promise String (List JiraIssueRef)
 listCurrentUserAssignedIssueRefs = listIssueRefs' [currentUser, unresolved]
 
-%foreign jira_ffi "get_issue_ref"
-prim__getIssueRef : Ptr JiraRef
-                 -> (issueKey : String)
-                 -> (onSuccess : String -> PrimIO ())
-                 -> (onFailure : String -> PrimIO ())
-                 -> PrimIO ()
+%foreign jira_ffi "get_issue"
+prim__getIssue : Ptr JiraRef
+              -> (issueKey : String)
+              -> (onSuccess : String -> PrimIO ())
+              -> (onFailure : String -> PrimIO ())
+              -> PrimIO ()
 
-||| Get an issue by its key (aka slug).
+||| Get an issue ref by its key (aka slug).
 export
 getIssueRef : Jira =>
              (issueKey : String)
           -> Promise String JiraIssueRef
 getIssueRef @{JConfig ptr} issueKey = do
-  jsonStr <- promiseIO $ prim__getIssueRef ptr issueKey
+  jsonStr <- promiseIO $ prim__getIssue ptr issueKey
   either $ parseIssueRefString jsonStr
+
+||| Get an issue by its key (aka slug).
+export
+getIssue : Jira =>
+           (issueKey : String)
+        -> Promise String JiraIssue
+getIssue @{JConfig ptr} issueKey = do
+  jsonStr <- promiseIO $ prim__getIssue ptr issueKey
+  either $ parseIssueString jsonStr
 
 %foreign jira_ffi "get_me"
 prim__getMe : Ptr JiraRef

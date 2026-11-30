@@ -10,6 +10,8 @@ const jira_config = (username, token, hostname) => {
   return cfg
 }
 
+const jira_hostname = (config) => config.hostname
+
 const jira_list_issue_refs = (config, jql, onSuccess, onFailure) =>
   idris__jira_request(
       config
@@ -22,7 +24,7 @@ const jira_list_issue_refs = (config, jql, onSuccess, onFailure) =>
     , e => onFailure(e)()
   )
 
-const jira_get_issue_ref = (config, issueIdOrKey, onSuccess, onFailure) =>
+const jira_get_issue = (config, issueIdOrKey, onSuccess, onFailure) =>
   idris__jira_request(
       config
     , `/rest/api/3/issue/${issueIdOrKey}`

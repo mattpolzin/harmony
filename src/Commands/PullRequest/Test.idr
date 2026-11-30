@@ -2,6 +2,7 @@ module Commands.PullRequest.Test
 
 import Data.Config
 import Data.Date
+import Data.JiraIssue
 import Data.Promise
 import Data.PullRequest
 import Data.Theme
@@ -39,11 +40,32 @@ namespace IssueBodyPrefix
   relatedToIssueStrTest3 = Refl
 
 namespace JiraInferredBranchInfo
-  prefixTitle : jiraInferredBranchInfo Prefix "PROJ-1234-hello-world" ==> MkInferredData (Just "PROJ-1234 - ") Nothing Nothing Nothing Nothing
+  prefixTitle : jiraInferredBranchInfo' Prefix (Just "PROJ-1234") ==> MkInferredData (Just "PROJ-1234 - ") Nothing Nothing Nothing Nothing
   prefixTitle = MkTTest
 
-  suffixTitle : jiraInferredBranchInfo Suffix "PROJ-1234-hello-world" ==> MkInferredData Nothing (Just "(PROJ-1234)") Nothing Nothing Nothing
+  suffixTitle : jiraInferredBranchInfo' Suffix (Just "PROJ-1234") ==> MkInferredData Nothing (Just "(PROJ-1234)") Nothing Nothing Nothing
   suffixTitle = MkTTest
+
+namespace JiraBodyPrefixStr
+  mockIssue : JiraIssue
+  mockIssue = MkIssue { id = "1234"
+                      , key = "PROJ-1234"
+                      , summary = "Issue Summary (Title)"
+                      , description = "This describes the issue without html comments."
+                      }
+
+  test : jiraBodyPrefixStr JiraBodyPrefixStr.mockIssue "test.atlassian.net"
+    ==> """
+        <!--
+        ## Jira Issue
+        Issue Summary (Title)
+        --
+        This describes the issue without html comments.
+
+        -->
+        Related to [PROJ-1234](https://test.atlassian.net/browse/PROJ-1234)
+        """
+  test = MkTTest
 
 namespace RenderPrTree
   config : Config

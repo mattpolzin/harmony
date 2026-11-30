@@ -27,9 +27,9 @@ parseJiraSlug = map (pack . reverse) . guardSuccess . foldl go startOver . unpac
       -- if you've found alpha characters, keep an eye out for a dash.
     go (Proj , cs) '-' = (Dash, '-' :: cs)
 
-      -- continue parsing alpha until you find the aforementioned dash.
+      -- continue parsing alpha or number until you find the aforementioned dash.
       -- start over if you find something else.
-    go (Proj , cs) c   = if isAlpha c then (Proj, c :: cs) else startOver
+    go (Proj , cs) c   = if isAlpha c || isDigit c then (Proj, c :: cs) else startOver
 
       -- we expect a number after a dash or else we start over.
     go (Dash , cs) c   = if isDigit c then (Num, c :: cs) else startOver
