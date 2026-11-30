@@ -556,6 +556,22 @@ githubInferredBranchInfo @{config} branch' =
     issueNumber : Maybe String
     issueNumber = parseGithubIssueNumber branch'.branch
 
+jiraBodyPrefixStr : (issue : JiraIssue) -> (hostname : String) -> String
+jiraBodyPrefixStr issue hostname =
+    """
+    <!--
+    ## Jira Issue
+    \{issue.summary}
+    --
+    \{removeCommentTags issue.description}
+    -->
+    Related to \{relatedLink}
+    """
+  where
+    relatedLink : String
+    relatedLink = "[\{issue.key}](\{issueURI hostname issue.key})"
+
+||| Just the pure logic part of inferred branch info
 jiraInferredBranchInfo' : TitleSlugPosition -> (slug : Maybe String) -> BranchInferredData
 jiraInferredBranchInfo' position slug =
   case position of
@@ -568,16 +584,9 @@ jiraInferredBranchInfo jira position branch = go (parseJiraSlug branch)
     buildBodyPrefix : (slug : Maybe String) -> Maybe ((branchName : String) -> Promise' String)
     buildBodyPrefix slug =
       case [| (jira, slug) |] of
-        Just (_, slug) => Just . const $ do
+        Just (jira, slug) => Just . const $ do
           i <- getIssue slug
-          pure """
-               <!--
-               ## Jira Issue
-               \{i.summary}
-               --
-               \{removeCommentTags i.description}
-               -->
-               """
+          pure (jiraBodyPrefixStr i (hostname jira))
         Nothing        => Nothing
 
     suggestedTitle : (slug : Maybe String) -> Promise' (Maybe String)

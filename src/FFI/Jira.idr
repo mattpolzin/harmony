@@ -29,6 +29,17 @@ export
 jira : (username, authToken, hostname : String) -> IO Jira
 jira username authToken hostname = JConfig <$> (primIO $ prim__config username authToken hostname)
 
+%foreign jira_ffi "hostname"
+prim__hostname : Ptr JiraRef -> String
+
+export
+hostname : Jira -> String
+hostname (JConfig ptr) = prim__hostname ptr
+
+export
+issueURI : (hostname : String) -> (slug : String) -> String
+issueURI hostname slug = "https://\{hostname}/browse/\{slug}"
+
 %foreign jira_ffi "list_issue_refs"
 prim__listIssueRefs : Ptr JiraRef
                   -> (jql : String)
