@@ -41,9 +41,13 @@ replaceUnsafeChars = foldr go []
       -- 4. replace char with replacement character
       go next acc@(_   :: _) | True = '-' :: acc
 
+dropFirstIf : (Char -> Bool) -> List Char -> List Char
+dropFirstIf f [] = []
+dropFirstIf f (x :: xs) = if f x then xs else (x :: xs)
+
 branchSafeChars : String -> String
 -- branchSafeChars = pack . replaceWhen shouldReplace '-' . unpack
-branchSafeChars = pack . replaceUnsafeChars . unpack
+branchSafeChars = pack . dropFirstIf (== '-') . replaceUnsafeChars . unpack
 
 ||| In order to support tab completion of multi-word project titles, spaces
 ||| have been turned into another character to "slugify" the labels. Still, it
