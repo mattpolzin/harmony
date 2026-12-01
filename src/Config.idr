@@ -13,6 +13,7 @@ import Data.String
 import Data.Team
 import Data.Theme
 import Data.User
+import Data.VerbosityLevel
 import Decidable.Equality
 import FFI.Concurrency
 import FFI.GitHub
@@ -330,14 +331,15 @@ getSelectTeams (More fuel) allTeams = trim <$> getLine >>= go
                             Nothing   => do printWarning "\{line} is not an available team name. Please choose again."
                                             getSelectTeams fuel allTeams
 
-createConfig : (envGithubPAT : Maybe String)
+createConfig : (verbosity : VerbosityLevel)
+            -> (envGithubPAT : Maybe String)
             -> (ttyStdout : Bool)
             -> (terminalColors : Bool)
             -> (terminalColumns : Nat)
             -> (editor : Maybe String)
             -> (echo : Bool)
             -> Promise' Config
-createConfig envGithubPAT ttyStdout terminalColors terminalColumns editor echo = do
+createConfig verbosity envGithubPAT ttyStdout terminalColors terminalColumns editor echo = do
   putStrLn "Creating a new configuration (storing in \{Config.filename})..."
   putStrLn ""
 
@@ -417,6 +419,7 @@ createConfig envGithubPAT ttyStdout terminalColors terminalColumns editor echo =
     , colors   = terminalColors
     , columns  = terminalColumns
     , editor
+    , verbosity
     }
   let githubPAT = hide <$> configPAT
   -- write just auth stuff to the config file before getting users/teams (that
@@ -617,30 +620,32 @@ findConfig startDir (More fuel) =
 export
 covering
 loadConfig : HasIO io => 
-             (ttyStdout : Bool)
+             (verbosity : VerbosityLevel)
+          -> (ttyStdout : Bool)
           -> (terminalColors : Bool)
           -> (terminalColumns : Nat)
           -> (editor : Maybe String)
           -> io (Either ConfigError Config)
-loadConfig ttyStdout terminalColors terminalColumns editor = let (>>=) = (>>=) @{Monad.Compose} in
+loadConfig v ttyStdout terminalColors terminalColumns editor = let (>>=) = (>>=) @{Monad.Compose} in
   do location   <- mapFst File . maybeToEither FileNotFound <$>
                      findConfig "." (limit 10)
      configFile <- mapFst File <$> 
                      readFile location
-     pure . mapFst Parse $ parseConfig (MkEphem location ttyStdout terminalColors terminalColumns editor) configFile
+     pure . mapFst Parse $ parseConfig (MkEphem location ttyStdout terminalColors terminalColumns editor v) configFile
 
 export
 covering
-loadOrCreateConfig : (envGithubPAT : Maybe String)
+loadOrCreateConfig : (verbosity : VerbosityLevel)
+                  -> (envGithubPAT : Maybe String)
                   -> (ttyStdout : Bool)
                   -> (terminalColors : Bool)
                   -> (terminalColumns : Nat)
                   -> (editor : Maybe String)
                   -> (echoIfCreated : Bool)
                   -> Promise' Config
-loadOrCreateConfig envGithubPAT ttyStdout terminalColors terminalColumns editor echoIfCreated = do
-  Right config <- loadConfig ttyStdout terminalColors terminalColumns editor
-    | Left (File FileNotFound) => createConfig envGithubPAT ttyStdout terminalColors terminalColumns editor echoIfCreated
+loadOrCreateConfig v envGithubPAT ttyStdout terminalColors terminalColumns editor echoIfCreated = do
+  Right config <- loadConfig v ttyStdout terminalColors terminalColumns editor
+    | Left (File FileNotFound) => createConfig v envGithubPAT ttyStdout terminalColors terminalColumns editor echoIfCreated
     | Left err => reject "Error loading \{Config.filename}: \{show err}."
   pure config
 

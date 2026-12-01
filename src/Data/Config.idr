@@ -9,6 +9,7 @@ import Data.Project
 import Data.String
 import Data.Theme
 import Data.Vect
+import Data.VerbosityLevel
 import JSON.Parser
 import Language.JSON.Accessors
 
@@ -42,6 +43,8 @@ record Ephemeral where
   columns   : Nat
   ||| If set, a preferred editor to use for writing PR desriptions.
   editor    : Maybe String
+  ||| Logging verbosity.
+  verbosity : VerbosityLevel
 
 public export
 record WriteOnly where
@@ -840,7 +843,7 @@ simpleDefaults =
       , jiraUser             = Nothing
       , jiraDomain           = Nothing
       , theme                = Dark
-      , ephemeral            = MkEphem "path/to/repo" False False 200 Nothing
+      , ephemeral            = MkEphem "path/to/repo" False False 200 Nothing normalLogging
       , writeOnly            = MkWriteOnly appVersion
       }
 
