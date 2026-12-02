@@ -93,7 +93,7 @@ shellCompletion envPAT completionStyle subcommand curWord prevWord =
         | Just cs => pure cs
       Nothing <- liftIO ffiCompletions
         | Just cs => pure cs
-      Right config <- loadConfig noLogging False False maximumLayoutWidth Nothing
+      Right config <- loadConfig none False False maximumLayoutWidth Nothing
         | Left _ => pure []
       let [] = configuredOpts completionStyle subcommand curWord prevWord
         | cs => pure cs
@@ -298,7 +298,7 @@ S : VerbosityLevel -> VerbosityLevel
 S (Verbosity k) = Verbosity (S k)
 
 verbosityLevel : List GlobalArg -> VerbosityLevel
-verbosityLevel [] = Verbosity 0
+verbosityLevel [] = normal
 verbosityLevel (VerboseArg :: xs) = S (verbosityLevel xs)
 
 covering

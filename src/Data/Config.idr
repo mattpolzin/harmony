@@ -555,6 +555,10 @@ export
 (.editor) : Config -> Maybe String
 config.editor = config.ephemeral.editor
 
+export
+(.verbosity) : Config -> VerbosityLevel
+config.verbosity = config.ephemeral.verbosity
+
 --
 -- Show / Pretty
 --
@@ -843,7 +847,7 @@ simpleDefaults =
       , jiraUser             = Nothing
       , jiraDomain           = Nothing
       , theme                = Dark
-      , ephemeral            = MkEphem "path/to/repo" False False 200 Nothing normalLogging
+      , ephemeral            = MkEphem "path/to/repo" False False 200 Nothing normal
       , writeOnly            = MkWriteOnly appVersion
       }
 
