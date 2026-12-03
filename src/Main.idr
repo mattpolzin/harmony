@@ -22,6 +22,7 @@ import System
 import System.File
 import System.Git
 import Util
+import Util.Log
 
 import ShellCompletion
 
@@ -301,6 +302,19 @@ verbosityLevel : List GlobalArg -> VerbosityLevel
 verbosityLevel [] = normal
 verbosityLevel (VerboseArg :: xs) = S (verbosityLevel xs)
 
+echoVerbosity : HasIO io => VerbosityLevel -> io ()
+echoVerbosity v = do
+  log v verbose "Verbosity levels that will be logged:"
+  traverse_ (uncurry echoV) [ (normal ** %search)
+                            , (verbose ** %search)
+                            , (tedious ** %search)
+                            ]
+  where
+    echoV : (v : VerbosityLevel) -> NotNone v -> io ()
+    echoV x _ = do
+      log v tedious "Considering \{show x} verbosity level..."
+      log v x (show x)
+
 covering
 main : IO ()
 main = do
@@ -326,6 +340,7 @@ main = do
        ["version"]   => printVersion True
        ["version", "-s"]      => printVersion False
        ["version", "--short"] => printVersion False
+       ["verbosity"] => echoVerbosity verbosity
        _ => do
          envPAT <- pure $ !(getEnv "GITHUB_PAT") <|> !(getEnv "GH_TOKEN")
          handleArgs verbosity envPAT tty terminalColors terminalColumns editor strArgs
