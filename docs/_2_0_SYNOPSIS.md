@@ -1,4 +1,6 @@
 # SYNOPSIS
+`harmony [-v/--verbose] <subcommand>`
+
 `harmony branch` \
 `harmony config [property] [value]` \
 `harmony contribute [options]` \
