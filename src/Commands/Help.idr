@@ -42,9 +42,18 @@ subcommandHelp useDecorations terminalColumns command =
     render : Doc AnsiStyle -> String
     render = renderString . layoutPretty (optionsWithBestWidth terminalColumns) . decorate
 
+globalArgs : Doc AnsiStyle
+globalArgs = 
+  let args = [ Optional "-v/--verbose"
+             ]
+  in  hsep $ pretty <$> args
+
+rootInvocation : Doc AnsiStyle
+rootInvocation = "harmony" <++> globalArgs <++> subcommand' "<subcommand>"
+
 briefHelp : Doc AnsiStyle
 briefHelp = vsep
-  [ "harmony" <++> subcommand' "<subcommand>"
+  [ rootInvocation
   , heading "Subcommands" . vsep $ subcommandSummary <$> allCommands
   ]
   where
@@ -58,7 +67,7 @@ briefHelp = vsep
 
 helpDocs : Doc AnsiStyle
 helpDocs = vsep
-  [ "harmony" <++> subcommand' "<subcommand>"
+  [ rootInvocation
   , heading "Subcommands" . vsep $ subcommand <$> allCommands
   , heading "Authentication" $ vsep
     [ reflow """

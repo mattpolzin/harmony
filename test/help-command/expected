@@ -1,4 +1,4 @@
-harmony <subcommand>
+harmony [-v/--verbose] <subcommand>
 
 Subcommands:
   branch 
