@@ -298,10 +298,10 @@ export
 settablePropsWithHelp : Config => Doc AnsiStyle
 settablePropsWithHelp = vsep $ help <$> settablePropNamesAndHelp
   where
-    help : (String, String) -> Doc AnsiStyle
+    help : (String, Doc AnsiStyle) -> Doc AnsiStyle
     help (n, h) =
       let padding : Int := cast $ longestSettablePropName `minus` (length n)
-      in  (annotate (color Green) $ pretty n) <+> pretty ":" <++> indent padding (reflow h)
+      in  (annotate (color Green) $ pretty n) <+> pretty ":" <++> indent padding h
 
 ||| Look for "origin" in a list of remote names or else
 ||| fallback to the first name.

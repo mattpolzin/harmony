@@ -19,6 +19,7 @@ import Language.Reflection
 import Util.Reflection
 
 import Text.PrettyPrint.Prettyprinter
+import Text.PrettyPrint.Prettyprinter.Util
 import Text.PrettyPrint.Prettyprinter.Render.Terminal
 
 %language ElabReflection
@@ -268,10 +269,16 @@ data IsOpt = Optional | Required
 
 data Options = Enum (List String) | Any IsOpt String
 
-(.strValue) : Options -> String
-(.strValue) (Enum strs) = concat $ intersperse "/" strs
-(.strValue) (Any Required str) = str
-(.strValue) (Any Optional str) = "none/any \{str}"
+optionDoc : String -> Doc AnsiStyle
+optionDoc = annotate (color Magenta) . pretty
+
+optionsDoc : Options -> Doc AnsiStyle
+optionsDoc = enclose "[" "]" . go
+  where
+    go : Options -> Doc AnsiStyle
+    go (Enum strs) = hcat $ intersperse (pretty "/") $ optionDoc <$> strs
+    go (Any Required str) = optionDoc str
+    go (Any Optional str) = hcat [optionDoc "none", "/", optionDoc "any \{str}"]
 
 (.enumeratedOptions) : Options -> List String
 (.enumeratedOptions) (Enum strs) = strs
@@ -429,8 +436,8 @@ propName : {n : _} -> SettableProp n h -> String
 propName x = n
 
 public export
-propHelp : {h : _} -> SettableProp n h -> String
-propHelp x = "[\{(fst h).strValue}] " ++ (snd h)
+propHelp : {h : _} -> SettableProp n h -> Doc AnsiStyle
+propHelp x = optionsDoc (fst h) <++> reflow (snd h)
 
 public export
 propOptions : {h : _} -> SettableProp n h -> List String
@@ -516,7 +523,7 @@ namespace SettablePropsProperties
 propName' : SomeSettableProp -> String
 propName' (_ ** _ ** p) = propName p
 
-propHelp' : SomeSettableProp -> String
+propHelp' : SomeSettableProp -> Doc AnsiStyle
 propHelp' (_ ** _ ** p) = propHelp p
 
 export
@@ -524,7 +531,7 @@ settablePropNames : List String
 settablePropNames = propName' <$> settableProps
 
 export
-settablePropNamesAndHelp : List (String, String)
+settablePropNamesAndHelp : List (String, Doc AnsiStyle)
 settablePropNamesAndHelp = (\p => (propName' p, propHelp' p)) <$> settableProps
 
 export

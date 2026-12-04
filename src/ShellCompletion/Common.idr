@@ -19,6 +19,9 @@ import FFI.Jira
 
 import System.Git
 
+import Text.PrettyPrint.Prettyprinter
+import Text.PrettyPrint.Prettyprinter.Render.Terminal
+
 %default total
 
 isStrPrefixOf : String -> String -> Bool
@@ -143,7 +146,10 @@ allRequestCmdOpts : (s : CompletionStyle) -> List CompletionResult
 allRequestCmdOpts s = completionResult <$> allRequestCmdOptsAndDescriptions
 
 allSettableProps : (s : CompletionStyle) -> List CompletionResult
-allSettableProps s = completionResult <$> settablePropNamesAndHelp
+allSettableProps s = completionResult . mapSnd plain <$> settablePropNamesAndHelp
+  where
+    plain : Doc ann -> String
+    plain = renderString . layoutCompact . unAnnotate
 
 allSettableValuesForProp : (s : CompletionStyle) -> (propName : String) -> List CompletionResult
 allSettableValuesForProp s n with (settablePropNamed n)
