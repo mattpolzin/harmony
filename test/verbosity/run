@@ -8,5 +8,5 @@ $harmony verbosity -v
 $harmony verbosity --verbose
 echo ''
 echo 'tedious verbosity:'
-$harmony verbosity -v -v
-$harmony verbosity --verbose --verbose
+$harmony verbosity -v -v | sed 's/EDITOR: .*$/EDITOR: ***/'
+$harmony verbosity --verbose --verbose | sed 's/EDITOR: .*$/EDITOR: ***/'
