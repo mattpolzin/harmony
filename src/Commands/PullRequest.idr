@@ -35,6 +35,7 @@ import Theme
 import Util
 import Util.Github
 import Util.Jira
+import Util.Log
 import Util.Prompting
 
 import Text.PrettyPrint.Prettyprinter
@@ -234,16 +235,18 @@ requestReviewers @{config} pr teamNames forcedReviewers {dry} = do
            Name      => do user <- getUser cu
                            createComment config.org config.repo pr.number (namePrComment user)
   if null users && config.requestUsers
-    then putStrLn . renderString $ vsep [
-                    annotate (color Yellow) $ pretty "Could not pick a user from the given Team "
-                  , pretty "(perhaps the only option was the author of the pull request?)."
-                  , pretty "Requested review from \{teamNotice teams} for the open PR "
-                  , pretty "for the current branch (\{pr.webURI})."
-                  ]
-    else putStrLn . renderString $ vsep [
-                    pretty "Requested review from \{userNotice chosenUser}\{teamNotice teams} for the open PR "
-                  , pretty "for the current branch (\{pr.webURI})."
-                  ]
+    then logDoc normal $ vsep
+           [
+             annotate (color Yellow) $ pretty "Could not pick a user from the given Team "
+           , pretty "(perhaps the only option was the author of the pull request?)."
+           , pretty "Requested review from \{teamNotice teams} for the open PR "
+           , pretty "for the current branch (\{pr.webURI})."
+           ]
+    else logDoc normal $ vsep
+           [
+             pretty "Requested review from \{userNotice chosenUser}\{teamNotice teams} for the open PR "
+           , pretty "for the current branch (\{pr.webURI})."
+           ]
   where
     csv : List String -> String
     csv = renderString . encloseSep emptyDoc emptyDoc (pretty ", ") . map (annotate (color Green) . pretty)
@@ -702,7 +705,7 @@ identifyOrCreatePR @{config} jira {markAsDraft} {issueTemplate} {intoBranch} bra
 
       getBaseBranch : (intoBranch : Maybe String) -> (baseBranchGuess : Maybe String) -> Promise' String
       getBaseBranch (Just branch) _ = do
-         putStrLn "Will merge into \{branch}."
+         log normal "Will merge into \{branch}."
          pure branch
       getBaseBranch Nothing (Just branchGuess) = do
         True <- yesNoPrompt "Do you want to merge into \{branchGuess}?"
@@ -749,7 +752,7 @@ identifyOrCreatePR @{config} jira {markAsDraft} {issueTemplate} {intoBranch} bra
       maybeCreateIssueForExistingPR _ Nothing = pure ()
       maybeCreateIssueForExistingPR openPr (Just issueTemplate) = do
         True <- yesNoPrompt "Do you want to create a new issue and mention it from the existing PR for this branch?"
-          | False => putStrLn "No worries, leaving the existing PR alone."
+          | False => log normal "No worries, leaving the existing PR alone."
         putStrLn ""
         printImportant """
                        You cannot set the issue up to automatically close when this PR closes but harmony
@@ -773,7 +776,7 @@ identifyOrCreatePR @{config} jira {markAsDraft} {issueTemplate} {intoBranch} bra
       createPR = do
         -- create a remote tracking branch if needed
         whenNothing !remoteTrackingBranch $ do
-          putStrLn "Creating a new remote branch..."
+          log normal "Creating a new remote branch..."
           pushNewBranch config.defaultRemote branch
 
         -- ask if we should continue despite uncommitted changes
@@ -792,7 +795,7 @@ identifyOrCreatePR @{config} jira {markAsDraft} {issueTemplate} {intoBranch} bra
           when pushUnpushedChanges push
 
         -- proceed to creating a PR
-        putStrLn "Creating a new PR for the current branch (\{branch})."
+        log normal "Creating a new PR for the current branch (\{branch})."
         let branch' = MkConfiguredBranch branch (isBugfixBranch branch)
         inferredBranchInfo <- getInferredBranchInfo jira branch'
 
@@ -821,7 +824,7 @@ identifyOrCreatePR @{config} jira {markAsDraft} {issueTemplate} {intoBranch} bra
                             Just ed => either (const "") id <$>
                                          editorDescription ed (Just templateFilePath) bodyPrefix
 
-        putStrLn "Creating PR..."
+        log normal "Creating PR..."
         putStrLn branch
 
         GitHub.createPR {markAsDraft} config.org config.repo branch baseBranch title description

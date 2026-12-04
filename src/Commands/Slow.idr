@@ -9,6 +9,7 @@ import Data.String
 import Config
 import System.File
 import Util
+import Util.Log
 import Util.Prompting
 
 import FFI.GitHub
@@ -56,12 +57,12 @@ slowStartWork @{config} issue {stubIssueOut} = do
   ignore $ setDefaultParentIssue config issue.reference
 
   let True = stubIssueOut
-    | False => putStrLn """
+    | False => log normal """
 
-                        You can create multiple sub-issues at once with `slow --stub`.
+                          You can create multiple sub-issues at once with `slow --stub`.
 
-                        You can create a sub-new issue and begin work on it with `quick`.
-                        """
+                          You can create a sub-new issue and begin work on it with `quick`.
+                          """
 
   stubbedIssueTitles <-
     case config.editor of
@@ -70,14 +71,17 @@ slowStartWork @{config} issue {stubIssueOut} = do
                       editorDescription ed Nothing instructions {tmpFileExtension="sh"}
 
   let issueTitles@(_ :: _) = getIssueTitleFromLines $ lines stubbedIssueTitles
-    | [] => putStrLn "Alright, no issues were stubbed."
+    | [] => log normal "Alright, no issues were stubbed."
 
   let numIssues = length issueTitles
 
-  putStrLn ""
-  putStr "Creating \{issueNumLabel numIssues}"
+  log normal """
+
+             Creating \{issueNumLabel numIssues}
+             """
+  let progressDot = annotate (color Green) "."
   issues <- for issueTitles $ \title => do
-    putStr . renderString $ annotate (color Green) "."
+    log normal {newline=False} $ renderString progressDot
     createIssue config.org
                 config.repo
                 config.defaultProject

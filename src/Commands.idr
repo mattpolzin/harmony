@@ -30,6 +30,7 @@ import FFI.GitHub
 import FFI.Jira
 import System.Git
 import Util
+import Util.Log
 import Util.OptionParsing
 import Util.Prompting
 import Util.ShellCompletion
@@ -95,7 +96,7 @@ label @{config} jira labels =
        | Hypothetical _ => reject "You cannot label a PR that has not been created yet and you cannot create the PR in this non-TTY shell"
      let finalLabels = unslugifyLabel config.repoLabels <$> labels
      allLabels <- addLabels openPr finalLabels
-     renderIO $ vsep
+     logDoc normal $ vsep
        [ "Added" <++> putLabels finalLabels <+> " to PR."
        , pretty "All labels for PR of \{openPr.headRef}:" <++> putLabels allLabels <+> "."
        ]
@@ -248,15 +249,15 @@ pr @{config} jira args = do
   when (markAsDraft && not pr.isDraft) $ do
     putStrLn ""
     True <- yesNoPrompt {defaultAnswer = False} "Are you sure you want to convert the existing PR for the current branch to a draft?"
-      | False => putStrLn "No worries, the PR won't be converted to a draft."
+      | False => log normal "No worries, the PR won't be converted to a draft."
     ignore $ convertPRToDraft pr
-    putStrLn "The PR for the current branch has been converted to a draft."
+    log normal "The PR for the current branch has been converted to a draft."
   when (markAsReady && pr.isDraft) $ do
     putStrLn ""
     True <- yesNoPrompt {defaultAnswer = False} "Are you sure you want to mark the existing PR for the current branch ready for review?"
-      | False => putStrLn "No worries, the PR won't be marked ready for review."
+      | False => log normal "No worries, the PR won't be marked ready for review."
     ignore $ convertPRToReady pr
-    putStrLn "The PR for the current branch has been marked ready for review."
+    log normal "The PR for the current branch has been marked ready for review."
 
   where
     issueTemplate : List ProjectOpt -> Promise' (Maybe IssueTemplate)

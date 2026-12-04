@@ -1,5 +1,7 @@
 module Main
 
+import Debug.Trace
+
 import Commands
 import Commands.Help
 
@@ -16,7 +18,7 @@ import AppVersion
 import Config
 import FFI.GitHub
 import FFI.Jira
-import FFI.Term
+import FFI.Terminal
 import JSON.Parser
 import System
 import System.File
@@ -318,14 +320,22 @@ echoVerbosity v = do
 covering
 main : IO ()
 main = do
-  tty <- isTTY stdout
-  terminalColors <- shouldUseColors tty
-  terminalColumns <- maybe maximumLayoutWidth id <$> termCols
-  editor <- getEnv "EDITOR"
   -- drop 1 for `harmony.js`
   strArgs <- drop 1 <$> getArgs
   let (args, strArgs) = extractGlobalArgs strArgs
   let verbosity = verbosityLevel args
+
+  tty <- isTTY stdout
+  terminalColors <- shouldUseColors tty
+  terminalColumns <- maybe maximumLayoutWidth id <$> termCols
+  editor <- getEnv "EDITOR"
+  log verbosity tedious """
+                        Running with:
+                        - TTY: \{show tty}
+                        - Color output: \{show terminalColors}
+                        - Columns: \{show terminalColumns}
+                        - EDITOR: \{show editor}
+                        """
   -- short circuit for help, version commands
   case strArgs of
        []         => putStrLn (help terminalColors False terminalColumns)
