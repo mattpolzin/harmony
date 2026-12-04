@@ -1,5 +1,7 @@
 module Main
 
+import Debug.Trace
+
 import Commands
 import Commands.Help
 
@@ -10,17 +12,19 @@ import Data.PullRequest
 import Data.String
 import Data.User
 import Data.Fuel
+import Data.VerbosityLevel
 
 import AppVersion
 import Config
 import FFI.GitHub
 import FFI.Jira
-import FFI.Term
+import FFI.Terminal
 import JSON.Parser
 import System
 import System.File
 import System.Git
 import Util
+import Util.Log
 
 import ShellCompletion
 
@@ -92,7 +96,7 @@ shellCompletion envPAT completionStyle subcommand curWord prevWord =
         | Just cs => pure cs
       Nothing <- liftIO ffiCompletions
         | Just cs => pure cs
-      Right config <- loadConfig False False maximumLayoutWidth Nothing
+      Right config <- loadConfig none False False maximumLayoutWidth Nothing
         | Left _ => pure []
       let [] = configuredOpts completionStyle subcommand curWord prevWord
         | cs => pure cs
@@ -261,22 +265,23 @@ skipConfigEchoForCommand _ = False
 -- if it doesn't exist yet so we handle it up front before loading config and then
 -- handling any other input.
 covering
-handleArgs : (envGithubPAT : Maybe String)
+handleArgs : (verbosity : VerbosityLevel)
+          -> (envGithubPAT : Maybe String)
           -> (ttyStdout : Bool)
           -> (terminalColors : Bool)
           -> (terminalColumns : Nat)
           -> (editor : Maybe String)
           -> List String 
           -> IO ()
-handleArgs envPAT _ _ _ _ ["--bash-completion", subcommand, curWord, prevWord] = shellCompletion envPAT Cmd subcommand curWord prevWord
-handleArgs envPAT _ _ _ _ ["--zsh-completion", subcommand, curWord, prevWord] = shellCompletion envPAT CmdAndDescription subcommand curWord prevWord
-handleArgs _      _ _ _ _ ["--bash-completion-script"] = putStrLn Bash.script
-handleArgs _      _ _ _ _ ["--zsh-completion-script"] = putStrLn Zsh.script
-handleArgs envPAT ttyStdout terminalColors terminalColumns editor args =
+handleArgs _ envPAT _ _ _ _ ["--bash-completion", subcommand, curWord, prevWord] = shellCompletion envPAT Cmd subcommand curWord prevWord
+handleArgs _ envPAT _ _ _ _ ["--zsh-completion", subcommand, curWord, prevWord] = shellCompletion envPAT CmdAndDescription subcommand curWord prevWord
+handleArgs _ _      _ _ _ _ ["--bash-completion-script"] = putStrLn Bash.script
+handleArgs _ _      _ _ _ _ ["--zsh-completion-script"] = putStrLn Zsh.script
+handleArgs v envPAT ttyStdout terminalColors terminalColumns editor args =
   resolve'' $
     do -- create the config file before continuing if it does not exist yet
        let echo = not (skipConfigEchoForCommand args)
-       config <- loadOrCreateConfig envPAT ttyStdout terminalColors terminalColumns editor echo
+       config <- loadOrCreateConfig v envPAT ttyStdout terminalColors terminalColumns editor echo
        handleConfiguredArgs envPAT args
 
 shouldUseColors : HasIO io => (ttyStdout : Bool) -> io Bool
@@ -284,17 +289,55 @@ shouldUseColors tty = do
   noColors <- getEnv "NO_COLOR"
   pure (isNothing noColors && tty)
 
+data GlobalArg = VerboseArg
+
+extractGlobalArgs : List String -> (List GlobalArg, List String)
+extractGlobalArgs [] = ([], [])
+extractGlobalArgs ("--verbose" :: xs) = mapFst (VerboseArg ::) (extractGlobalArgs xs)
+extractGlobalArgs ("-v"        :: xs) = mapFst (VerboseArg ::) (extractGlobalArgs xs)
+extractGlobalArgs (x :: xs) = mapSnd (x ::) (extractGlobalArgs xs)
+
+S : VerbosityLevel -> VerbosityLevel
+S (Verbosity k) = Verbosity (S k)
+
+verbosityLevel : List GlobalArg -> VerbosityLevel
+verbosityLevel [] = normal
+verbosityLevel (VerboseArg :: xs) = S (verbosityLevel xs)
+
+echoVerbosity : HasIO io => VerbosityLevel -> io ()
+echoVerbosity v = do
+  log v verbose "Verbosity levels that will be logged:"
+  traverse_ (uncurry echoV) [ (normal ** %search)
+                            , (verbose ** %search)
+                            , (tedious ** %search)
+                            ]
+  where
+    echoV : (v : VerbosityLevel) -> NotNone v -> io ()
+    echoV x _ = do
+      log v tedious "Considering \{show x} verbosity level..."
+      log v x (show x)
+
 covering
 main : IO ()
 main = do
+  -- drop 1 for `harmony.js`
+  strArgs <- drop 1 <$> getArgs
+  let (args, strArgs) = extractGlobalArgs strArgs
+  let verbosity = verbosityLevel args
+
   tty <- isTTY stdout
   terminalColors <- shouldUseColors tty
   terminalColumns <- maybe maximumLayoutWidth id <$> termCols
   editor <- getEnv "EDITOR"
-  -- drop 1 for `harmony.js`
-  args <- drop 1 <$> getArgs
+  log verbosity tedious """
+                        Running with:
+                        - TTY: \{show tty}
+                        - Color output: \{show terminalColors}
+                        - Columns: \{show terminalColumns}
+                        - EDITOR: \{show editor}
+                        """
   -- short circuit for help, version commands
-  case args of
+  case strArgs of
        []         => putStrLn (help terminalColors False terminalColumns)
        ["--help"] => putStrLn (help terminalColors True terminalColumns)
        ["help"]   => putStrLn (help terminalColors True terminalColumns)
@@ -307,9 +350,10 @@ main = do
        ["version"]   => printVersion True
        ["version", "-s"]      => printVersion False
        ["version", "--short"] => printVersion False
+       ["verbosity"] => echoVerbosity verbosity
        _ => do
          envPAT <- pure $ !(getEnv "GITHUB_PAT") <|> !(getEnv "GH_TOKEN")
-         handleArgs envPAT tty terminalColors terminalColumns editor args
+         handleArgs verbosity envPAT tty terminalColors terminalColumns editor strArgs
   -- Don't do anything after the case statement. A quirk of Promise is that
   -- anything after the case will be run before promises from `handleArgs`
   -- complete most likely.

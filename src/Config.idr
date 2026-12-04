@@ -13,6 +13,7 @@ import Data.String
 import Data.Team
 import Data.Theme
 import Data.User
+import Data.VerbosityLevel
 import Decidable.Equality
 import FFI.Concurrency
 import FFI.GitHub
@@ -25,6 +26,7 @@ import Language.JSON.Accessors
 import Util
 import Util.String
 import Util.Prompting
+import Util.Log
 
 import Text.PrettyPrint.Prettyprinter
 import Text.PrettyPrint.Prettyprinter.Util
@@ -91,10 +93,14 @@ orgOrFilteredTeamsAndMembers org filterToTeams currentTeams =
 export
 syncConfig : Config => Octokit => (echo : Bool) -> Promise' Config
 syncConfig @{config} echo = do
+  log verbose "Getting users and teams..."
   (orgMembers, teamSlugs) <-
     orgOrFilteredTeamsAndMembers config.org config.handPickedTeams config.teamSlugs
+  log verbose "Getting repository labels..."
   labelNames <- listRepoLabels config.org config.repo
+  log verbose "Getting repository projects..."
   repoProjects <- map reference <$> listRepoProjects config.org config.repo
+  log verbose "Getting authenticated username..."
   githubUser <- login <$> getSelf
   updatedAt  <- cast {to=Data.Config.Timestamp} <$> time
   let config' = { updatedAt    := updatedAt
@@ -104,10 +110,11 @@ syncConfig @{config} echo = do
                 , orgMembers   := orgMembers
                 , githubUser   := Just githubUser
                 } config
+  log @{config} verbose "Writing config..."
   ignore $ writeConfig config'
-  when echo $
-    do putStrLn "Your updated configuration is:"
-       printLn config'
+  when echo $ do
+    log @{config} normal "Your updated configuration is:"
+    log @{config} normal $ show config'
   pure config'
 
 export
@@ -330,16 +337,20 @@ getSelectTeams (More fuel) allTeams = trim <$> getLine >>= go
                             Nothing   => do printWarning "\{line} is not an available team name. Please choose again."
                                             getSelectTeams fuel allTeams
 
-createConfig : (envGithubPAT : Maybe String)
+createConfig : (verbosity : VerbosityLevel)
+            -> (envGithubPAT : Maybe String)
             -> (ttyStdout : Bool)
             -> (terminalColors : Bool)
             -> (terminalColumns : Nat)
             -> (editor : Maybe String)
             -> (echo : Bool)
             -> Promise' Config
-createConfig envGithubPAT ttyStdout terminalColors terminalColumns editor echo = do
-  putStrLn "Creating a new configuration (storing in \{Config.filename})..."
-  putStrLn ""
+createConfig verbosity envGithubPAT ttyStdout terminalColors terminalColumns editor echo = do
+  log verbosity
+      normal """
+             Creating a new configuration (storing in \{Config.filename})..."
+
+             """
 
   let defaultPATString = enterForDefaultStr "unset"
   putStr $ unlines [ "Harmony uses a GitHub Personal Access Token (PAT) to communicate with GitHub."
@@ -407,9 +418,13 @@ createConfig envGithubPAT ttyStdout terminalColors terminalColumns editor echo =
   putStrLn ""
   theme <- themePrompt
 
-  putStrLn ""
-  putStrLn "Creating config..."
+  log verbosity
+      normal """
+
+             Creating config...
+             """
   updatedAt  <- cast <$> time
+  log verbosity verbose "Determining repository main branch..."
   mainBranch <- getRepoDefaultBranch org repo
   let ephemeral = MkEphem {
       filepath = "./\{Config.filename}"
@@ -417,15 +432,21 @@ createConfig envGithubPAT ttyStdout terminalColors terminalColumns editor echo =
     , colors   = terminalColors
     , columns  = terminalColumns
     , editor
+    , verbosity
     }
   let githubPAT = hide <$> configPAT
   -- write just auth stuff to the config file before getting users/teams (that
   -- code can spin up additional processes that may read auth for github)
+  log verbosity verbose "Writing temporary config..."
   writeAuthOnlyConfig updatedAt domain org repo githubPAT ephemeral
+  log verbosity verbose "Getting users and teams..."
   (orgMembers, teamSlugs) <-
       orgOrFilteredTeamsAndMembers org handPickedTeams teamSlugs
+  log verbosity verbose "Getting repository labels..."
   repoLabels   <- listRepoLabels org repo
+  log verbosity verbose "Getting repository projects..."
   repoProjects <- map reference <$> listRepoProjects org repo
+  log verbosity verbose "Getting authenticated username..."
   githubUser   <- login <$> getSelf
   let addPrTreeDescription = False
   let bugfixPRTitlePrefix = Nothing
@@ -469,12 +490,15 @@ createConfig envGithubPAT ttyStdout terminalColors terminalColumns editor echo =
     , ephemeral
     , writeOnly
     }
+  log verbose "Writing permanent config..."
   ignore $ writeConfig config
   when echo $ do
-    putStrLn "Your new configuration is:"
-    printLn config
+    log normal "Your new configuration is:"
+    log normal $ show config
     either renderIO pure (checkConfigConsistency config)
-    putStrLn "-----"
+    -- ^ I'm on the fence about whether this warning should be logged at the
+    --   normal level or always output (i.e. are warnings their own thing?)
+    log normal "-----"
   pure config
 
   where
@@ -617,30 +641,32 @@ findConfig startDir (More fuel) =
 export
 covering
 loadConfig : HasIO io => 
-             (ttyStdout : Bool)
+             (verbosity : VerbosityLevel)
+          -> (ttyStdout : Bool)
           -> (terminalColors : Bool)
           -> (terminalColumns : Nat)
           -> (editor : Maybe String)
           -> io (Either ConfigError Config)
-loadConfig ttyStdout terminalColors terminalColumns editor = let (>>=) = (>>=) @{Monad.Compose} in
+loadConfig v ttyStdout terminalColors terminalColumns editor = let (>>=) = (>>=) @{Monad.Compose} in
   do location   <- mapFst File . maybeToEither FileNotFound <$>
                      findConfig "." (limit 10)
      configFile <- mapFst File <$> 
                      readFile location
-     pure . mapFst Parse $ parseConfig (MkEphem location ttyStdout terminalColors terminalColumns editor) configFile
+     pure . mapFst Parse $ parseConfig (MkEphem location ttyStdout terminalColors terminalColumns editor v) configFile
 
 export
 covering
-loadOrCreateConfig : (envGithubPAT : Maybe String)
+loadOrCreateConfig : (verbosity : VerbosityLevel)
+                  -> (envGithubPAT : Maybe String)
                   -> (ttyStdout : Bool)
                   -> (terminalColors : Bool)
                   -> (terminalColumns : Nat)
                   -> (editor : Maybe String)
                   -> (echoIfCreated : Bool)
                   -> Promise' Config
-loadOrCreateConfig envGithubPAT ttyStdout terminalColors terminalColumns editor echoIfCreated = do
-  Right config <- loadConfig ttyStdout terminalColors terminalColumns editor
-    | Left (File FileNotFound) => createConfig envGithubPAT ttyStdout terminalColors terminalColumns editor echoIfCreated
+loadOrCreateConfig v envGithubPAT ttyStdout terminalColors terminalColumns editor echoIfCreated = do
+  Right config <- loadConfig v ttyStdout terminalColors terminalColumns editor
+    | Left (File FileNotFound) => createConfig v envGithubPAT ttyStdout terminalColors terminalColumns editor echoIfCreated
     | Left err => reject "Error loading \{Config.filename}: \{show err}."
   pure config
 

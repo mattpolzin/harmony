@@ -24,3 +24,7 @@ colored output when it determines `stdout` is not a TTY device (as is the case
 for e.g. redirecting harmony output into a file or piping into `cat`: 
 `harmony ... | cat`).
 
+**Getting more details:**
+Harmony supports a `-v/--verbose` flag that can be used with any subcommand to
+print more detailed information while the command runs. This flag can be
+specified multiple times (`harmony -v -v`) to get even more granular output.

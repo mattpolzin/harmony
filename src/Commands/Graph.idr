@@ -170,11 +170,11 @@ healthGraph @{config} openPullRequests domain org repo =
 
     header : Doc AnsiStyle
     header = vsep $
-               catMaybes [ Just $ emptyDoc
-                         , Just $ pretty "Open Pull Requests grouped by month created."
-                         , Just $ emptyDoc
-                         , Just $ emptyDoc
-                         ]
+               [ emptyDoc
+               , pretty "Open Pull Requests grouped by month created."
+               , emptyDoc
+               , emptyDoc
+               ]
 
 ||| Produce a graph of relative review workload for developers.
 ||| @ closedReviews    The logins of each reviewer of each closed PR (duplicates intact).

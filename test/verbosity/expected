@@ -1,0 +1,36 @@
+normal verbosity:
+normal
+
+verbose verbosity:
+Verbosity levels that will be logged:
+normal
+verbose
+Verbosity levels that will be logged:
+normal
+verbose
+
+tedious verbosity:
+Running with:
+- TTY: False
+- Color output: False
+- Columns: 80
+- EDITOR: ***
+Verbosity levels that will be logged:
+Considering normal verbosity level...
+normal
+Considering verbose verbosity level...
+verbose
+Considering tedious verbosity level...
+tedious
+Running with:
+- TTY: False
+- Color output: False
+- Columns: 80
+- EDITOR: ***
+Verbosity levels that will be logged:
+Considering normal verbosity level...
+normal
+Considering verbose verbosity level...
+verbose
+Considering tedious verbosity level...
+tedious

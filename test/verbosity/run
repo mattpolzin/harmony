@@ -1,0 +1,12 @@
+. ../setup.sh
+
+echo 'normal verbosity:'
+$harmony verbosity
+echo ''
+echo 'verbose verbosity:'
+$harmony verbosity -v
+$harmony verbosity --verbose
+echo ''
+echo 'tedious verbosity:'
+$harmony verbosity -v -v | sed 's/EDITOR: .*$/EDITOR: ***/'
+$harmony verbosity --verbose --verbose | sed 's/EDITOR: .*$/EDITOR: ***/'

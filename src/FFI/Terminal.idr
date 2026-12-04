@@ -1,4 +1,4 @@
-module FFI.Term
+module FFI.Terminal
 
 %default total
 
