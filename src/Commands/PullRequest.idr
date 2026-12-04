@@ -304,6 +304,7 @@ record BranchInferredData where
 
 Eq BranchInferredData where
   a == b = a.titlePrefix == b.titlePrefix
+        && a.titleSuffix == b.titleSuffix
         && ((isJust a.buildBodyPrefix && isJust b.buildBodyPrefix) || (isNothing a.buildBodyPrefix && isNothing b.buildBodyPrefix))
         && a.defaultTitle == b.defaultTitle
         && a.baseBranchGuess == b.baseBranchGuess
