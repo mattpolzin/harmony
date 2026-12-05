@@ -122,6 +122,33 @@ branchConfig = (map toLower . string)  >=> (maybeToEither "" . parseBranchConfig
     err : String
     err = "Expected the branchParsing setting to be 'none', 'github', or 'jira'"
 
+namespace IssuePlatform
+  public export
+  data IssuePlatform = Github -- | Jira
+
+  export
+  Show IssuePlatform where
+--     show Jira   = "jira"
+    show Github = "github"
+
+  export
+  Eq IssuePlatform where
+--     Jira   == Jira   = True
+    Github == Github = True
+--     _ == _ = False
+
+  export
+  parseIssuePlatform : String -> Maybe IssuePlatform
+--   parseIssuePlatform "jira"   = Just Jira
+  parseIssuePlatform "github" = Just Github
+  parseIssuePlatform _ = Nothing
+
+issuePlatform : JSON -> Either String IssuePlatform
+issuePlatform = (map toLower . string)  >=> (maybeToEither "" . parseIssuePlatform)
+  where
+    err : String
+    err = "Expected the issuePlatform setting to be 'github'" -- , or 'jira'"
+
 namespace TitleSlugPosition
   public export
   data TitleSlugPosition = Prefix | Suffix
@@ -186,6 +213,10 @@ record Config where
   ||| If set to Github, attempt to extract a Github issue number from branch
   ||| names and use that in the PR body.
   branchParsing : ParseBranchStrategy
+  ||| Dictates whether issue modifying actions are taken against GitHub or Jira
+  ||| when there is no other way to decide (e.g. creating a new issue based
+  ||| only on the issue title)
+  issuePreference : IssuePlatform
   ||| PR Title Slug position is whether a Jira slug should appear at the
   ||| beginning or end of a PR title. GitHub slugs only appear in the PR body
   ||| so this setting has no effect on them (currently).
@@ -330,6 +361,13 @@ data SettableProp : (name : String) -> (help : Help) -> Type where
       Determines whether- and how to parse branch names for a prefix \
       to automatically add to a new PR's title or body to link the PR and \
       issue/ticket.
+      """
+    )
+  IssuePreference : SettableProp
+    "issuePreference"
+    ( (Enum ["github"])
+    , """
+      Determines where new issues are created by default.
       """
     )
   SlugTitlePosition : SettableProp
@@ -587,6 +625,7 @@ render config = vsep
   , "        requestUsers:" <++> (pretty $ show config.requestUsers)
   , "    commentOnRequest:" <++> (pretty $ show config.commentOnRequest)
   , "       branchParsing:" <++> (pretty $ show config.branchParsing)
+  , "    issuePreference :" <++> (pretty $ show config.issuePreference)
   , "   titleSlugPosition:" <++> (pretty $ show config.titleSlugPosition)
   , " bugfixPRTitlePrefix:" <++> (pretty $ maybe "not set" show config.bugfixPRTitlePrefix)
   , "addPrTreeDescription:" <++> (pretty $ show config.addPrTreeDescription)
@@ -642,7 +681,7 @@ export
 json : Config -> JSON
 json (MkConfig updatedAt domain org repo defaultRemote mainBranch
                defaultProject defaultParentIssue requestTeams requestUsers
-               commentOnRequest branchParsing titleSlugPosition
+               commentOnRequest branchParsing issuePreference titleSlugPosition
                bugfixPRTitlePrefix addPrTreeDescription handPickedTeams
                teamSlugs repoLabels repoProjects orgMembers ignoredPRs
                githubPAT githubUser jiraPAT jiraUser jiraDomain theme _
@@ -652,6 +691,7 @@ json (MkConfig updatedAt domain org repo defaultRemote mainBranch
     , ("requestUsers"         , JBool requestUsers)
     , ("commentOnRequest"     , JString $ show commentOnRequest)
     , ("branchParsing"        , JString $ show branchParsing)
+    , ("issuePreference"      , JString $ show issuePreference)
     , ("titleSlugPosition"    , JString $ show titleSlugPosition)
     , ("bugfixPRTitlePrefix"  , maybe JNull JString bugfixPRTitlePrefix)
     , ("addPrTreeDescription" , JBool addPrTreeDescription)
@@ -733,6 +773,7 @@ parseConfig ephemeral = (mapFst (const "Failed to parse JSON") . parseJSON Virtu
                                           let maybeDefaultParentIssue = lookup "defaultParentIssue" config
                                           let maybeRepoProjects = lookup "repoProjects" config
                                           let maybeTitleSlugPosition = lookup "titleSlugPosition" config
+                                          let maybeIssuePreference = lookup "issuePreference" config
                                           ua <- cast <$> integer updatedAt
                                           dom <- maybe (Right "github.com") string maybeGithubDomain
                                           -- TODO 9.0.0: Make domain required part of config file
@@ -751,6 +792,7 @@ parseConfig ephemeral = (mapFst (const "Failed to parse JSON") . parseJSON Virtu
                                           au <- bool requestUsers
                                           ca <- commentConfig commentOnRequest
                                           bp <- branchConfig branchParsing
+                                          ipr <- maybe (Right Github) issuePlatform maybeIssuePreference
                                           tsp <- maybe (Right Prefix) titleSlugConfig maybeTitleSlugPosition
                                           -- TODO 10.0.0: Make titleSlugPosition required part of config file (default to Prefix)
                                           --              titleSlugPosition lookup can be moved to the required lookupAll above.
@@ -789,6 +831,7 @@ parseConfig ephemeral = (mapFst (const "Failed to parse JSON") . parseJSON Virtu
                                             , repoProjects         = rp
                                             , commentOnRequest     = ca
                                             , branchParsing        = bp
+                                            , issuePreference      = ipr
                                             , titleSlugPosition    = tsp
                                             , bugfixPRTitlePrefix  = bf
                                             , addPrTreeDescription = prt
@@ -843,6 +886,7 @@ simpleDefaults =
       , repoProjects         = []
       , commentOnRequest     = None
       , branchParsing        = None
+      , issuePreference      = Github
       , titleSlugPosition    = Prefix
       , bugfixPRTitlePrefix  = Nothing
       , addPrTreeDescription = False

@@ -10,7 +10,7 @@ import Data.Promise
 import Data.String
 
 import Issue
-import CommandStubs
+import Commands.Stubs
 import Util.ShellCompletion
 import Util.String
 
