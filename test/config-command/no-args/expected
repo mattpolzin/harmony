@@ -18,6 +18,8 @@ commentOnRequest:     [none/name/at-mention] Determines whether- and how to
 branchParsing:        [none/jira/github] Determines whether- and how to parse
                       branch names for a prefix to automatically add to a new
                       PR's title or body to link the PR and issue/ticket.
+issuePreference:      [github] Determines where new issues are created by
+                      default.
 titleSlugPosition:    [prefix/suffix] Determines whether Jira slugs are
                       prepended or appended to PR titles. Does not affect GitHub
                       slugs which are added to PR bodies, not titles. Prefixes
@@ -72,6 +74,7 @@ Current Configuration:
         requestUsers: False
     commentOnRequest: at-mention
        branchParsing: github
+    issuePreference : github
    titleSlugPosition: prefix
  bugfixPRTitlePrefix: not set
 addPrTreeDescription: False

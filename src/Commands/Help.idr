@@ -3,7 +3,7 @@ module Commands.Help
 import Data.Config
 import Data.String
 
-import CommandStubs
+import Commands.Stubs
 import Util
 
 import Text.PrettyPrint.Prettyprinter
