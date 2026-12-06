@@ -1,4 +1,4 @@
-module CommandStubs
+module Commands.Stubs
 
 import Data.List
 import Data.String
@@ -161,9 +161,11 @@ allCommands =
       [
         hcat [ reflow """
                       Quickly spin up new work with a GitHub or Jira issue and associated feature branch.
-                      If you have harmony configured to parse GitHub issue numbers in branch names (\
+                      If you have harmony configured to parse GitHub issue numbers or Jira slugs in
+                      branch names (\
                       """
-             ,  shell "harmony config branchParsing github"
+             ,  shell "harmony config branchParsing"
+             -- TODO: this documentation is now outdated because it works for Jira as well.
              , reflow """
                       ) then any PR created from the new branch will automatically
                       link to the new ticket in its description.
@@ -259,6 +261,6 @@ export
 longestCommandName : Nat
 longestCommandName = 10
 
-longestCommandNamePrf : CommandStubs.longestCommandName === foldr (Prelude.max . String.length . CommandStubs.Command.name) 0 CommandStubs.allCommands
+longestCommandNamePrf : Stubs.longestCommandName === foldr (Prelude.max . String.length . Stubs.Command.name) 0 Stubs.allCommands
 longestCommandNamePrf = Refl
 

@@ -244,6 +244,8 @@ propSetter p@CommentOnRequest     =
   update (parseCommentConfig . toLower) (\b => { commentOnRequest := b })
 propSetter p@ParseBranchStrategy  =
   update (parseBranchConfig . toLower) (\s => { branchParsing := s })
+propSetter p@IssuePreference  =
+  update (parseIssuePlatform . toLower) (\s => { issuePreference := s })
 propSetter p@SlugTitlePosition  =
   update (parseTitleSlugPosition . toLower) (\s => { titleSlugPosition := s })
 propSetter p@DefaultProject       =
@@ -273,6 +275,7 @@ propGetter RequestTeams         = show . requestTeams
 propGetter RequestUsers         = show . requestUsers
 propGetter CommentOnRequest     = show . commentOnRequest
 propGetter ParseBranchStrategy  = show . branchParsing
+propGetter IssuePreference      = show . issuePreference
 propGetter SlugTitlePosition    = show . titleSlugPosition
 propGetter BugfixPRTitlePrefix  = show . bugfixPRTitlePrefix
 propGetter AddPrTreeDescription = show . addPrTreeDescription
@@ -455,10 +458,11 @@ createConfig verbosity envGithubPAT ttyStdout terminalColors terminalColumns edi
   let ignoredPRs = []
   let githubUser = Just githubUser
   let titleSlugPosition = Prefix
-  let writeOnly = MkWriteOnly appVersion
+  let issuePreference = Github
   let jiraPAT = Nothing
   let jiraUser = Nothing
   let jiraDomain = Nothing
+  let writeOnly = MkWriteOnly appVersion
   let config = MkConfig {
       updatedAt
     , domain
@@ -472,6 +476,7 @@ createConfig verbosity envGithubPAT ttyStdout terminalColors terminalColumns edi
     , requestUsers
     , commentOnRequest
     , branchParsing
+    , issuePreference
     , titleSlugPosition
     , bugfixPRTitlePrefix
     , addPrTreeDescription
