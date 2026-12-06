@@ -793,6 +793,8 @@ parseConfig ephemeral = (mapFst (const "Failed to parse JSON") . parseJSON Virtu
                                           ca <- commentConfig commentOnRequest
                                           bp <- branchConfig branchParsing
                                           ipr <- maybe (Right Github) issuePlatform maybeIssuePreference
+                                          -- TODO 10.0.0: Make issuePreference required part of config file (default to Github)
+                                          --              issuePreference lookup can be moved to the required lookupAll above.
                                           tsp <- maybe (Right Prefix) titleSlugConfig maybeTitleSlugPosition
                                           -- TODO 10.0.0: Make titleSlugPosition required part of config file (default to Prefix)
                                           --              titleSlugPosition lookup can be moved to the required lookupAll above.
