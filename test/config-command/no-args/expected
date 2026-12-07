@@ -15,9 +15,9 @@ requestUsers:         [true/false] Determines whether or not to request reviews
                       Harmony's `+<username>` syntax.
 commentOnRequest:     [none/name/at-mention] Determines whether- and how to
                       comment on PR indicating that Harmony chose a reviewer.
-branchParsing:        [none/jira/github] Determines whether- and how to parse
-                      branch names for a prefix to automatically add to a new
-                      PR's title or body to link the PR and issue/ticket.
+branchParsing:        [none/jira/github/both] Determines whether- and how to
+                      parse branch names for a prefix to automatically add to a
+                      new PR's title or body to link the PR and issue/ticket.
 issuePreference:      [github] Determines where new issues are created by
                       default.
 titleSlugPosition:    [prefix/suffix] Determines whether Jira slugs are
