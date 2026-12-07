@@ -1,3 +1,23 @@
+# 8.1.0 (I see it both ways)
+Published: 2026-12-07T15:28:08Z
+
+## What's Changed
+* Skip initial config echo conditionally by @mattpolzin in https://github.com/mattpolzin/harmony/pull/466
+* support Jira issues for `pr` command more fully by @mattpolzin in https://github.com/mattpolzin/harmony/pull/471
+* drop prefix `-` (dash) in branch name suggestions by @mattpolzin in https://github.com/mattpolzin/harmony/pull/472
+* Add verbose flag by @mattpolzin in https://github.com/mattpolzin/harmony/pull/473
+* color the config property options in output by @mattpolzin in https://github.com/mattpolzin/harmony/pull/474
+* Add issue preference config by @mattpolzin in https://github.com/mattpolzin/harmony/pull/478
+* Support dual branch parsing by @mattpolzin in https://github.com/mattpolzin/harmony/pull/479
+* log process forking by @mattpolzin in https://github.com/mattpolzin/harmony/pull/482
+
+To set up branch parsing for both Jira and GitHub, use `harmony config branchParsing both`.
+
+**Full Changelog**: https://github.com/mattpolzin/harmony/compare/8.0.0...8.1.0
+
+
+You can build the source with the latest `pack` packageset or `nix`.
+
 # 8.0.0 (Jira in, Jira out)
 Published: 2026-11-21T19:48:07Z
 
