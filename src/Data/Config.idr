@@ -94,19 +94,21 @@ commentConfig = (map toLower . string)  >=> (maybeToEither "" . parseCommentConf
 
 namespace ParseBranchStrategy
   public export
-  data ParseBranchStrategy = None | Jira | Github
+  data ParseBranchStrategy = None | Jira | Github | Both
 
   export
   Show ParseBranchStrategy where
     show None   = "none"
     show Jira   = "jira"
     show Github = "github"
+    show Both = "both"
 
   export
   Eq ParseBranchStrategy where
     None   == None   = True
     Jira   == Jira   = True
     Github == Github = True
+    Both == Both = True
     _ == _ = False
 
   export
@@ -114,13 +116,14 @@ namespace ParseBranchStrategy
   parseBranchConfig "none"   = Just None
   parseBranchConfig "jira"   = Just Jira
   parseBranchConfig "github" = Just Github
+  parseBranchConfig "both" = Just Both
   parseBranchConfig _ = Nothing
 
 branchConfig : JSON -> Either String ParseBranchStrategy
 branchConfig = (map toLower . string)  >=> (maybeToEither "" . parseBranchConfig)
   where
     err : String
-    err = "Expected the branchParsing setting to be 'none', 'github', or 'jira'"
+    err = "Expected the branchParsing setting to be 'none', 'github', 'jira', or 'both'"
 
 namespace IssuePlatform
   public export
@@ -356,7 +359,7 @@ data SettableProp : (name : String) -> (help : Help) -> Type where
     )
   ParseBranchStrategy : SettableProp
     "branchParsing"
-    ( (Enum ["none", "jira", "github"])
+    ( (Enum ["none", "jira", "github", "both"])
     , """
       Determines whether- and how to parse branch names for a prefix \
       to automatically add to a new PR's title or body to link the PR and \
