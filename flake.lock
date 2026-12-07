@@ -168,17 +168,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1796304634,
-        "narHash": "sha256-nF5gTThPMMwhua5cDCT5o38521QJTUR4UMp8lUKUuZE=",
+        "lastModified": 1796375703,
+        "narHash": "sha256-uv6ZnP3MAw6orPYnHYXQ3RaFIL2YZQCxmiZNTTO0WAk=",
         "owner": "idris-lang",
         "repo": "idris2",
-        "rev": "c99e4ade741e1568921f205461f0372a412c72f3",
+        "rev": "1a66c49a1e08cdd0b0a59adcc0921056de3cbfae",
         "type": "github"
       },
       "original": {
         "owner": "idris-lang",
         "repo": "idris2",
-        "rev": "c99e4ade741e1568921f205461f0372a412c72f3",
+        "rev": "1a66c49a1e08cdd0b0a59adcc0921056de3cbfae",
         "type": "github"
       }
     },
@@ -286,11 +286,11 @@
     "idris2PackDbSrc": {
       "flake": false,
       "locked": {
-        "lastModified": 1796335760,
-        "narHash": "sha256-D1bGNFqO42SivM7zTLK4Wd+hNBH2eFfAxBIiJf9Ke2E=",
+        "lastModified": 1796442969,
+        "narHash": "sha256-cZceAiabcjAhqhtaAJZY14i2ENUR+X/2eSlOFMKrcIM=",
         "owner": "stefan-hoeck",
         "repo": "idris2-pack-db",
-        "rev": "d10e6151a575f01a435d9ec141f29819e0a1de88",
+        "rev": "d49931c9999374c3667e42a4ccebce0599e44f50",
         "type": "github"
       },
       "original": {
@@ -368,11 +368,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1796090349,
-        "narHash": "sha256-5srci57zsJ5GoJXaLjCpxTUI/D8FJTt+uDCcC4gMcC0=",
+        "lastModified": 1796122893,
+        "narHash": "sha256-yWdn0ZJynCd2MH6Phnh4CBRNBgvkEQt07eGAvPh0yQ8=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+        "rev": "0239e8531fa85b5e6c75eb4bac462c20a9aae230",
         "type": "github"
       },
       "original": {
@@ -384,11 +384,11 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1796090349,
-        "narHash": "sha256-5srci57zsJ5GoJXaLjCpxTUI/D8FJTt+uDCcC4gMcC0=",
+        "lastModified": 1796122893,
+        "narHash": "sha256-yWdn0ZJynCd2MH6Phnh4CBRNBgvkEQt07eGAvPh0yQ8=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+        "rev": "0239e8531fa85b5e6c75eb4bac462c20a9aae230",
         "type": "github"
       },
       "original": {
@@ -406,11 +406,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1796349074,
-        "narHash": "sha256-YqwmZTmfEBagK7u+/rtuw3EdPrFcwBEtPvIznskSfmw=",
+        "lastModified": 1796519787,
+        "narHash": "sha256-94obldp8KW1zNqu0pffb/zVj0f1PmaDCCmDFLC2DgyA=",
         "owner": "mattpolzin",
         "repo": "nix-idris2-packages",
-        "rev": "53226f8821c89ca3389221dda117e0cd68b2c5cb",
+        "rev": "23bf5afd5d71217b4c16f555c50f7d051e440a39",
         "type": "github"
       },
       "original": {
