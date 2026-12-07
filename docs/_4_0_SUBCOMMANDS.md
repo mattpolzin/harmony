@@ -188,10 +188,11 @@ editor. If you do not have an `EDITOR` environment variable set, you will still
 be able to enter a description from the command line but PR templates are only
 supported when an `EDITOR` is specified.
 
-If you are creating a new PR from a branch that refers to a GitHub issue (and
-you have GitHub branch parsing enabled in your harmony config) then harmony will
-prepend the issue information onto your new PR description in a commented out
-block for you to reference or copy into the PR description as needed.
+If you are creating a new PR from a branch that refers to a GitHub or Jira
+issue (and you have GitHub or Jira branch parsing or both enabled in your
+harmony config) then harmony will prepend the issue information onto your new
+PR description in a commented out block for you to reference or copy into the
+PR description as needed.
 
 You can specify the branch to merge into via the `--into` CLI argument if you
 want to as an alternative to the interactive prompt.
