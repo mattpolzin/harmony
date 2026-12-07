@@ -1,6 +1,5 @@
 module FFI.Concurrency
 
-import Data.Config
 import Data.Either
 import Data.List1
 import Data.Promise
