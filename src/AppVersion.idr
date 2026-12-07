@@ -4,7 +4,7 @@ module AppVersion
 
 export
 appVersion : String
-appVersion = "8.0.0"
+appVersion = "8.1.0"
 
 export
 printVersion : HasIO io => (long : Bool) -> io ()

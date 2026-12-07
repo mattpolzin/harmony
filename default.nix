@@ -36,7 +36,7 @@ let
         ./man/harmony.1
       ];
     };
-    npmDepsHash = "sha256-Z43DZ44RNxi2zrxtMC4ms5GtKzxcliToDbUq5grzSiY=";
+    npmDepsHash = "sha256-bFz2gpidkH9EXVuhfkEUf376TK47FgDMpTbdSW6d6g8=";
     dontNpmBuild = true;
     dontBuild = true;
 
