@@ -165,7 +165,6 @@ allCommands =
                       branch names (\
                       """
              ,  shell "harmony config branchParsing"
-             -- TODO: this documentation is now outdated because it works for Jira as well.
              , reflow """
                       ) then any PR created from the new branch will automatically
                       link to the new ticket in its description.
