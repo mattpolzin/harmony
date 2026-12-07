@@ -48,17 +48,17 @@ writeConfig config =
 
 ||| Create a fork of this program that retrieves users for the given team
 ||| and outputs the result as JSON.
-forkedTeamMembers : (teamSlug : String) -> Promise' Future
-forkedTeamMembers teamSlug = fork "teamMembers --json \{teamSlug}"
+forkedTeamMembers : VerbosityLevel -> (teamSlug : String) -> Promise' Future
+forkedTeamMembers verbosity teamSlug = fork verbosity "teamMembers --json \{teamSlug}"
 
 ||| List members of all of the given teams.
 |||
 ||| Each teams' membership is fetched concurrently. If the current "org" is
 ||| actually an individual GitHub user, this fails. Only call this in the
 ||| context of an org.
-forceListTeamsMembers : (teamSlugs : List String) -> Promise' (List String)
-forceListTeamsMembers teamSlugs = do
-  memberJsons <- promiseAll =<< traverse forkedTeamMembers teamSlugs
+forceListTeamsMembers : VerbosityLevel -> (teamSlugs : List String) -> Promise' (List String)
+forceListTeamsMembers verbosity teamSlugs = do
+  memberJsons <- promiseAll =<< traverse (forkedTeamMembers verbosity) teamSlugs
   members <- either $ traverse (array string) memberJsons
   pure $ join members
 
@@ -76,14 +76,15 @@ nonOrgFallback x p = bindError p (\case NotAnOrg => pure x; Msg err => reject er
 ||| combined members of teams being filtered to depending on the first
 ||| argument.
 orgOrFilteredTeamsAndMembers : Octokit =>
-                               (org : String)
+                               VerbosityLevel
+                            -> (org : String)
                             -> (filterToTeams : Bool)
                             -> (currentTeams : List String)
                             -> Promise' (List UserSlug, List TeamSlug)
-orgOrFilteredTeamsAndMembers org filterToTeams currentTeams =
+orgOrFilteredTeamsAndMembers verbosity org filterToTeams currentTeams =
   if filterToTeams
      then do
-       teamMembers <- forceListTeamsMembers currentTeams
+       teamMembers <- forceListTeamsMembers verbosity currentTeams
        pure (teamMembers, currentTeams)
      else do
        teamSlugs  <- nonOrgFallback [] $ listTeamNames org
@@ -95,7 +96,7 @@ syncConfig : Config => Octokit => (echo : Bool) -> Promise' Config
 syncConfig @{config} echo = do
   log verbose "Getting users and teams..."
   (orgMembers, teamSlugs) <-
-    orgOrFilteredTeamsAndMembers config.org config.handPickedTeams config.teamSlugs
+    orgOrFilteredTeamsAndMembers config.verbosity config.org config.handPickedTeams config.teamSlugs
   log verbose "Getting repository labels..."
   labelNames <- listRepoLabels config.org config.repo
   log verbose "Getting repository projects..."
@@ -444,7 +445,7 @@ createConfig verbosity envGithubPAT ttyStdout terminalColors terminalColumns edi
   writeAuthOnlyConfig updatedAt domain org repo githubPAT ephemeral
   log verbosity verbose "Getting users and teams..."
   (orgMembers, teamSlugs) <-
-      orgOrFilteredTeamsAndMembers org handPickedTeams teamSlugs
+      orgOrFilteredTeamsAndMembers verbosity org handPickedTeams teamSlugs
   log verbosity verbose "Getting repository labels..."
   repoLabels   <- listRepoLabels org repo
   log verbosity verbose "Getting repository projects..."

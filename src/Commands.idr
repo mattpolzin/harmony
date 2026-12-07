@@ -367,7 +367,7 @@ list @{config} team =
      renderIO . vsep $ putNameLn <$> teamMembers
   where
     forkedUser : (login : String) -> Promise' Future
-    forkedUser = fork . ("user --json " ++)
+    forkedUser = fork config.verbosity . ("user --json " ++)
 
     putNameLn : User -> Doc AnsiStyle
     putNameLn user =

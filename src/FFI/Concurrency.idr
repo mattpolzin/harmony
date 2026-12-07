@@ -1,11 +1,14 @@
 module FFI.Concurrency
 
+import Data.Config
 import Data.Either
 import Data.List1
 import Data.Promise
 import Data.Vect
 import FFI
 import JSON.Parser
+
+import Util.Log
 
 %default total
 
@@ -19,8 +22,14 @@ data Future : Type where [external]
 prim__future : (args : String) -> PrimIO Future
 
 export
-fork : HasIO io => (args : String) -> io Future
-fork args = primIO $ prim__future args
+fork' : HasIO io => (args : String) -> io Future
+fork' args = primIO $ prim__future args
+
+export
+fork : HasIO io => VerbosityLevel -> (args : String) -> io Future
+fork verbosity args = do
+  log verbosity tedious "Forking '\{args}'"
+  fork' args
 
 %foreign "node:lambda:(p1,p2)=>Promise.all([p1,p2])"
 prim__both : Future -> Future -> PrimIO Future

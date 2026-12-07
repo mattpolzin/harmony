@@ -87,13 +87,14 @@ partition = uncurry MkPRHistory . partition ((== Open) . (.state))
 
 ||| Create a fork of this program that retrieves the given page of PRs
 ||| and outputs the result as JSON.
-forkedPRs : (filter : Maybe GitHubPRState)
+forkedPRs : VerbosityLevel
+         -> (filter : Maybe GitHubPRState)
          -> (perPage : Nat)
          -> (currentPageIdx : Nat)
          -> (currentPageSize : Nat)
          -> (x : ())
          -> Promise' Future
-forkedPRs filter perPage page _ _ = fork "pulls --json \{filterString} \{show perPage} \{show page}"
+forkedPRs verbosity filter perPage page _ _ = fork verbosity "pulls --json \{filterString} \{show perPage} \{show page}"
   where
     filterString : String
     filterString = case filter of
@@ -102,9 +103,9 @@ forkedPRs filter perPage page _ _ = fork "pulls --json \{filterString} \{show pe
                         Just Closed => "closed"
 
 ||| Grab all of the given pages of PRs and create a list of PRs from them.
-list' : (filter : Maybe GitHubPRState) -> Pagination _ _ _ () -> Promise' (List PullRequest)
-list' filter pgs = do
-  prJsons <- promiseAll =<< traverse' (forkedPRs filter) pgs
+list' : VerbosityLevel -> (filter : Maybe GitHubPRState) -> Pagination _ _ _ () -> Promise' (List PullRequest)
+list' verbosity filter pgs = do
+  prJsons <- promiseAll =<< traverse' (forkedPRs verbosity filter) pgs
   pulls   <- either $ traverse (array parsePR) prJsons
   pure $ join pulls
 
@@ -121,12 +122,12 @@ listOpenPRs @{config} {pageBreaks} prCount with ((finToNat prCount) `isGT` 0, pa
   _ | (No _, _) = pure empty
   _ | (_, No _) = listPullRequests config.org config.repo (Just Open) prCount
   _ | (Yes prf, Yes prf') with ((S pageBreaks) `isLTE` (finToNat prCount))
-    _ | (No _)      = list' (Just Open) (metaPages  (finToNat prCount)  1)
-    _ | (Yes prf'') = list' (Just Open) (metaPages' (finToNat prCount) (S pageBreaks))
+    _ | (No _)      = list' config.verbosity (Just Open) (metaPages  (finToNat prCount)  1)
+    _ | (Yes prf'') = list' config.verbosity (Just Open) (metaPages' (finToNat prCount) (S pageBreaks))
 
 ||| Grab all of the given pages of PRs and create a history from them.
-partition' : Pagination _ _ _ () -> Promise' PRHistory
-partition' = map partition . (list' Nothing)
+partition' : VerbosityLevel -> Pagination _ _ _ () -> Promise' PRHistory
+partition' verbosity = map partition . (list' verbosity Nothing)
 
 ||| Get the most recent PRs by creation date and partition them
 ||| into open and closed PRs.
@@ -142,8 +143,8 @@ listPartitionedPRs @{config} {pageBreaks} prCount with ((finToNat prCount) `isGT
   _ | (No _, _) = pure empty
   _ | (_, No _) = partition <$> listPullRequests config.org config.repo Nothing prCount
   _ | (Yes prf, Yes prf') with ((S pageBreaks) `isLTE` (finToNat prCount))
-    _ | (No _)      = partition' (metaPages  (finToNat prCount)  1)
-    _ | (Yes prf'') = partition' (metaPages' (finToNat prCount) (S pageBreaks))
+    _ | (No _)      = partition' config.verbosity (metaPages  (finToNat prCount)  1)
+    _ | (Yes prf'') = partition' config.verbosity (metaPages' (finToNat prCount) (S pageBreaks))
 
 ||| List the names of all reviewers of open and closed PRs. A
 ||| given reviewer's login appears in the result once for each
@@ -160,14 +161,14 @@ listReviewers = map (.allReviewers) . (listPartitionedPRs {pageBreaks})
 reviewsForPrs : Config => Octokit =>
                 List PullRequest
              -> Promise' (List Review)
-reviewsForPrs prs = do
+reviewsForPrs @{config} prs = do
     reviewsJson <- promiseAll =<< traverse forkedReviews prs
     -- ^ list of JSON Arrays
     reviews <- either $ traverse (array parseReview) reviewsJson
     pure $ join reviews
   where
     forkedReviews : PullRequest -> Promise' Future
-    forkedReviews = fork . ("reviews --json " ++) . show . number
+    forkedReviews = fork config.verbosity . ("reviews --json " ++) . show . number
 
 ||| Get the reviews on the given PRs by the given user.
 export
