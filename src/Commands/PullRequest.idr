@@ -582,8 +582,14 @@ jiraInferredBranchInfo' position slug =
        Prefix => MkInferredData ((++ " - ") <$> slug) Nothing Nothing Nothing Nothing
        Suffix => MkInferredData Nothing ((\s => "(\{s})") <$> slug) Nothing Nothing Nothing
 
-jiraInferredBranchInfo : Maybe Jira -> TitleSlugPosition -> (branch : String) -> Promise' BranchInferredData
-jiraInferredBranchInfo jira position branch = go (parseJiraSlug branch)
+jiraInferredBranchInfo : Maybe Jira -> TitleSlugPosition -> (slug : Maybe String) -> Promise' BranchInferredData
+jiraInferredBranchInfo jira position slug =
+    let info = jiraInferredBranchInfo' position slug
+        buildBodyPrefix = buildBodyPrefix slug
+        defaultTitle = suggestedTitle slug
+    in  pure ({ buildBodyPrefix := buildBodyPrefix
+              , defaultTitle := !defaultTitle
+              } info)
   where
     buildBodyPrefix : (slug : Maybe String) -> Maybe ((branchName : String) -> Promise' String)
     buildBodyPrefix slug =
@@ -599,16 +605,6 @@ jiraInferredBranchInfo jira position branch = go (parseJiraSlug branch)
         Just (_, slug) =>
           Just . summary <$> getIssue slug
         Nothing => pure Nothing
-
-    go : Maybe String -> Promise' BranchInferredData
-    go slug =
-      let info = jiraInferredBranchInfo' position slug
-          buildBodyPrefix = buildBodyPrefix slug
-          defaultTitle = suggestedTitle slug
-      in  pure ({ buildBodyPrefix := buildBodyPrefix
-                , defaultTitle := !defaultTitle
-                } info)
-  
 
 ||| Get any inferred title prefix, body prefix, or default title from the
 ||| current branch.
@@ -628,9 +624,11 @@ jiraInferredBranchInfo jira position branch = go (parseJiraSlug branch)
 getInferredBranchInfo : Config => Octokit => Maybe Jira -> ConfiguredBranch -> Promise' BranchInferredData
 getInferredBranchInfo @{config} jira branch' =
     case config.branchParsing of
-         Jira   => jiraInferredBranchInfo jira config.titleSlugPosition branch'.branch
-         --               ^ Jira slugs become a title prefix
+         Jira   => jiraInferredBranchInfo jira config.titleSlugPosition (parseJiraSlug branch'.branch)
          Github => githubInferredBranchInfo branch'
+         Both   => case parseJiraSlug branch'.branch of
+                        Just slug => jiraInferredBranchInfo jira config.titleSlugPosition (Just slug)
+                        Nothing   => githubInferredBranchInfo branch'
          None   => pure noInferredData
 
 ||| A GitHub URL at which a PR can be created for the given branch.
