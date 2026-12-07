@@ -24,7 +24,7 @@ Not all configuration properties can be read/set with this command.
 `commentOnRequest` (`none`/`name`/`at-mention`) 
 : When requesting a reviewer chosen by Harmony, comment on the pull request or not.
 
-`branchParsing` (`none`/`jira`/`github`) 
+`branchParsing` (`none`/`jira`/`github`/`both`) 
 : Optionally extract a Jira ticket slug or GitHub issue number from the branch name and prepend it to the PR title or body to link the PR and ticket/issue.
 
 `titleSlugPosition` (`prefix`/`suffix`) 
