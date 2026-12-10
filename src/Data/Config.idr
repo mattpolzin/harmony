@@ -127,22 +127,22 @@ branchConfig = (map toLower . string)  >=> (maybeToEither "" . parseBranchConfig
 
 namespace IssuePlatform
   public export
-  data IssuePlatform = Github -- | Jira
+  data IssuePlatform = Github | Jira
 
   export
   Show IssuePlatform where
---     show Jira   = "jira"
+    show Jira   = "jira"
     show Github = "github"
 
   export
   Eq IssuePlatform where
---     Jira   == Jira   = True
+    Jira   == Jira   = True
     Github == Github = True
---     _ == _ = False
+    _ == _ = False
 
   export
   parseIssuePlatform : String -> Maybe IssuePlatform
---   parseIssuePlatform "jira"   = Just Jira
+  parseIssuePlatform "jira"   = Just Jira
   parseIssuePlatform "github" = Just Github
   parseIssuePlatform _ = Nothing
 
@@ -186,6 +186,72 @@ Alternative (Either String) where
   (Left x) <|> b = b
 
 public export
+record IssueConfig projectTy issueIdTy where
+  constructor MkIssueConfig
+  ||| The project to add new issues to by default (if any).
+  defaultProject     : Maybe projectTy
+  ||| The parent issue number (GitHub) or slug (Jira) to add new issues to by
+  ||| default (if any).
+  defaultParentIssue : Maybe issueIdTy
+
+public export
+GithubIssueConfig : Type
+GithubIssueConfig = IssueConfig ProjectRef Integer
+
+public export
+JiraIssueConfig : Type
+JiraIssueConfig = IssueConfig String String
+
+public export
+data PlatformIssueConfig : IssuePlatform -> Type where
+  JiraIssues : JiraIssueConfig -> PlatformIssueConfig Jira
+  GithubIssues : GithubIssueConfig -> PlatformIssueConfig Github
+
+export
+showDefaultProject : PlatformIssueConfig i -> String
+showDefaultProject (JiraIssues x) = maybe "Not set" show x.defaultProject
+showDefaultProject (GithubIssues x) = maybe "Not set" show x.defaultProject
+
+export
+showDefaultParentIssue : PlatformIssueConfig i -> String
+showDefaultParentIssue (JiraIssues x) = maybe "Not set" show x.defaultParentIssue
+showDefaultParentIssue (GithubIssues x) = maybe "Not set" show x.defaultParentIssue
+
+export
+empty : {i : _} -> PlatformIssueConfig i
+empty {i = Github} = GithubIssues (MkIssueConfig Nothing Nothing)
+empty {i = Jira} = JiraIssues (MkIssueConfig Nothing Nothing)
+
+export
+ghIssueConfig : PlatformIssueConfig _ -> Maybe GithubIssueConfig
+ghIssueConfig (GithubIssues x) = Just x
+ghIssueConfig _ = Nothing
+
+export
+jiraIssueConfig : PlatformIssueConfig _ -> Maybe JiraIssueConfig
+jiraIssueConfig (JiraIssues x) = Just x
+jiraIssueConfig _ = Nothing
+
+parsePlatformIssueConfig : (i : IssuePlatform) -> List (String, JSON) -> Either String (PlatformIssueConfig i)
+parsePlatformIssueConfig i props =
+  go (lookup "defaultProject" props) (lookup "defaultParentIssue" props)
+  -- TODO 9.0.0: Make defaultProject and defaultParentIssue required part of
+  -- config file (default to Nothing)
+
+  where
+    go : Maybe JSON -> Maybe JSON -> Either String (PlatformIssueConfig i)
+    go maybeDefaultProject maybeDefaultParentIssue = 
+      case i of
+           Github => do
+             dp <- maybe (Right Nothing) (optional parseProjectRef) maybeDefaultProject
+             dpi <- maybe (Right Nothing) (optional integer) maybeDefaultParentIssue
+             pure (GithubIssues (MkIssueConfig dp dpi))
+           Jira => do
+             dp <- maybe (Right Nothing) (optional string) maybeDefaultProject
+             dpi <- maybe (Right Nothing) (optional string) maybeDefaultParentIssue
+             pure (JiraIssues (MkIssueConfig dp dpi))
+
+public export
 record Config where
   constructor MkConfig
   ||| Timestamp when the config was last syncronized with GitHub.
@@ -200,14 +266,10 @@ record Config where
   defaultRemote : String
   ||| The main branch. New PRs are based off of this branch.
   mainBranch    : String
-  ||| The project to add new issues to by default (if any).
-  defaultProject     : Maybe ProjectRef
-  ||| The parent issue (number) to add new issues to by default (if any).
-  defaultParentIssue : Maybe Integer
   ||| True to request review from teams as well as individual users on PRs.
-  requestTeams : Bool
+  requestTeams  : Bool
   ||| True to request review from users as well as teams on PRs.
-  requestUsers : Bool
+  requestUsers  : Bool
   ||| AtMention or Name to comment on PRs after requesting review from users.
   commentOnRequest : CommentStrategy
   ||| If set to Jira, attempt to extract a Jira slug from branch names and use
@@ -215,11 +277,13 @@ record Config where
   |||
   ||| If set to Github, attempt to extract a Github issue number from branch
   ||| names and use that in the PR body.
-  branchParsing : ParseBranchStrategy
+  branchParsing   : ParseBranchStrategy
   ||| Dictates whether issue modifying actions are taken against GitHub or Jira
   ||| when there is no other way to decide (e.g. creating a new issue based
   ||| only on the issue title)
   issuePreference : IssuePlatform
+  ||| Default project and parent issue for new issues.
+  issueConfig     : PlatformIssueConfig issuePreference
   ||| PR Title Slug position is whether a Jira slug should appear at the
   ||| beginning or end of a PR title. GitHub slugs only appear in the PR body
   ||| so this setting has no effect on them (currently).
@@ -284,6 +348,19 @@ record Config where
   writeOnly    : WriteOnly
 
 %name Config config
+
+export
+updateIssueConfig : Config -> (GithubIssueConfig -> GithubIssueConfig) -> (JiraIssueConfig -> JiraIssueConfig) -> Config
+updateIssueConfig config@(MkConfig _ _ _ _ _ _ _ _ _ _ Github (GithubIssues x) _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _) f g = { issuePreference := Github, issueConfig := GithubIssues (f x) } config
+updateIssueConfig config@(MkConfig _ _ _ _ _ _ _ _ _ _ Jira (JiraIssues x) _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _) f g = { issuePreference := Jira, issueConfig := JiraIssues (g x) } config
+
+||| Failable version of updateIssueConfig
+export
+updateIssueConfig' : Config -> (GithubIssueConfig -> Maybe GithubIssueConfig) -> (JiraIssueConfig -> Maybe JiraIssueConfig) -> Maybe Config
+updateIssueConfig' config@(MkConfig _ _ _ _ _ _ _ _ _ _ Github (GithubIssues x) _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _) f g = 
+  (\ic => { issuePreference := Github, issueConfig := GithubIssues ic } config) <$> (f x)
+updateIssueConfig' config@(MkConfig _ _ _ _ _ _ _ _ _ _ Jira (JiraIssues x) _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _) f g =
+  (\ic => { issuePreference := Jira, issueConfig := JiraIssues ic } config) <$> (g x)
 
 export
 apiBaseUrl : (domain : String) -> String
@@ -622,15 +699,15 @@ render config = vsep
   , "                repo:" <++> (pretty $ config.repo)
   , "       defaultRemote:" <++> (pretty $ config.defaultRemote)
   , "          mainBranch:" <++> (pretty $ config.mainBranch)
-  , "      defaultProject:" <++> (pretty $ maybe "not set" show config.defaultProject)
-  , "  defaultParentIssue:" <++> (pretty $ maybe "not set" show config.defaultParentIssue)
+  , "      defaultProject:" <++> (pretty $ showDefaultProject config.issueConfig)
+  , "  defaultParentIssue:" <++> (pretty $ showDefaultParentIssue config.issueConfig)
   , "        requestTeams:" <++> (pretty $ show config.requestTeams)
   , "        requestUsers:" <++> (pretty $ show config.requestUsers)
   , "    commentOnRequest:" <++> (pretty $ show config.commentOnRequest)
   , "       branchParsing:" <++> (pretty $ show config.branchParsing)
   , "    issuePreference :" <++> (pretty $ show config.issuePreference)
   , "   titleSlugPosition:" <++> (pretty $ show config.titleSlugPosition)
-  , " bugfixPRTitlePrefix:" <++> (pretty $ maybe "not set" show config.bugfixPRTitlePrefix)
+  , " bugfixPRTitlePrefix:" <++> (pretty $ maybe "Not set" show config.bugfixPRTitlePrefix)
   , "addPrTreeDescription:" <++> (pretty $ show config.addPrTreeDescription)
   , "     handPickedTeams:" <++> (pretty $ show config.handPickedTeams)
   , "           teamSlugs:" <++> (pretty $ newlineList config.teamSlugs)
@@ -639,17 +716,17 @@ render config = vsep
   , "          orgMembers:" <++> (pretty $ newlineList $ config.orgMembers)
   , "          ignoredPRs:" <++> (pretty $ newlineList $ show <$> config.ignoredPRs)
   , "           githubPAT:" <++> (pretty $ personalAccessToken GitHub)
-  , "          githubUser:" <++> (pretty $ maybe "not set" id config.githubUser)
+  , "          githubUser:" <++> (pretty $ maybe "Not set" id config.githubUser)
   , "             jiraPAT:" <++> (pretty $ personalAccessToken Jira)
-  , "            jiraUser:" <++> (pretty $ maybe "not set" id config.jiraUser)
-  , "          jiraDomain:" <++> (pretty $ maybe "not set" id config.jiraDomain)
+  , "            jiraUser:" <++> (pretty $ maybe "Not set" id config.jiraUser)
+  , "          jiraDomain:" <++> (pretty $ maybe "Not set" id config.jiraDomain)
   ]
       where
         data Provider = Jira | GitHub
 
         personalAccessToken : Provider -> String
-        personalAccessToken Jira = maybe "not required and not set (will use $JIRA_API_TOKEN or $ATLASSIAN_API_TOKEN environment variable)" show config.jiraPAT
-        personalAccessToken GitHub = maybe "not set (will use $GITHUB_PAT or $GH_TOKEN environment variable)" show config.githubPAT
+        personalAccessToken Jira = maybe "Not required and not set (will use $JIRA_API_TOKEN or $ATLASSIAN_API_TOKEN environment variable)" show config.jiraPAT
+        personalAccessToken GitHub = maybe "Not set (will use $GITHUB_PAT or $GH_TOKEN environment variable)" show config.githubPAT
 
         spacer : String
         spacer = "                      "
@@ -683,8 +760,8 @@ Show Config where
 export
 json : Config -> JSON
 json (MkConfig updatedAt domain org repo defaultRemote mainBranch
-               defaultProject defaultParentIssue requestTeams requestUsers
-               commentOnRequest branchParsing issuePreference titleSlugPosition
+               requestTeams requestUsers
+               commentOnRequest branchParsing issuePreference issueConfig titleSlugPosition
                bugfixPRTitlePrefix addPrTreeDescription handPickedTeams
                teamSlugs repoLabels repoProjects orgMembers ignoredPRs
                githubPAT githubUser jiraPAT jiraUser jiraDomain theme _
@@ -703,8 +780,8 @@ json (MkConfig updatedAt domain org repo defaultRemote mainBranch
     , ("repo"                 , JString repo)
     , ("defaultRemote"        , JString defaultRemote)
     , ("mainBranch"           , JString mainBranch)
-    , ("defaultProject"       , maybe JNull json defaultProject)
-    , ("defaultParentIssue"   , maybe JNull JInteger defaultParentIssue)
+    , ("defaultProject"       , defaultProject)
+    , ("defaultParentIssue"   , defaultParentIssue)
     , ("theme"                , JString $ show theme)
     , ("orgMembers"           , JArray $ JString <$> sort orgMembers)
     , ("handPickedTeams"      , JBool handPickedTeams)
@@ -720,6 +797,17 @@ json (MkConfig updatedAt domain org repo defaultRemote mainBranch
     , ("updatedAt"            , JInteger $ cast updatedAt)
     , ("version"              , JString $ writeOnly.version)
     ]
+
+    where
+      defaultProject : JSON
+      defaultProject = case issueConfig of
+                            (JiraIssues x)  => maybe JNull JString (x.defaultProject)
+                            (GithubIssues x) => maybe JNull json (x.defaultProject)
+
+      defaultParentIssue : JSON
+      defaultParentIssue = case issueConfig of
+                                (JiraIssues x)  => maybe JNull JString (x.defaultParentIssue)
+                                (GithubIssues x) => maybe JNull JInteger (x.defaultParentIssue)
 
 --
 -- JSON Parsing
@@ -772,8 +860,6 @@ parseConfig ephemeral = (mapFst (const "Failed to parse JSON") . parseJSON Virtu
                                           let maybeJiraPAT = lookup "jiraPAT" config
                                           let maybeJiraUser = lookup "jiraUser" config
                                           let maybeJiraDomain = lookup "jiraDomain" config
-                                          let maybeDefaultProject = lookup "defaultProject" config
-                                          let maybeDefaultParentIssue = lookup "defaultParentIssue" config
                                           let maybeRepoProjects = lookup "repoProjects" config
                                           let maybeTitleSlugPosition = lookup "titleSlugPosition" config
                                           let maybeIssuePreference = lookup "issuePreference" config
@@ -785,19 +871,14 @@ parseConfig ephemeral = (mapFst (const "Failed to parse JSON") . parseJSON Virtu
                                           r  <- string repo
                                           dr <- string defaultRemote
                                           mb <- string mainBranch
-                                          dp <- maybe (Right Nothing) (optional parseProjectRef) maybeDefaultProject
-                                          -- TODO 9.0.0: Make defaultProject required part of config file (default to Nothing)
-                                          --             defaultProject lookup can be moved to the required lookupAll above.
                                           at <- bool requestTeams
-                                          dpi <- maybe (Right Nothing) (optional integer) maybeDefaultParentIssue
-                                          -- TODO 9.0.0: Make defaultParentIssue required part of config file (default to Nothing)
-                                          --             defaultParentIssue lookup can be moved to the required lookupAll above.
                                           au <- bool requestUsers
                                           ca <- commentConfig commentOnRequest
                                           bp <- branchConfig branchParsing
                                           ipr <- maybe (Right Github) issuePlatform maybeIssuePreference
                                           -- TODO 10.0.0: Make issuePreference required part of config file (default to Github)
                                           --              issuePreference lookup can be moved to the required lookupAll above.
+                                          icfg <- parsePlatformIssueConfig ipr config
                                           tsp <- maybe (Right Prefix) titleSlugConfig maybeTitleSlugPosition
                                           -- TODO 10.0.0: Make titleSlugPosition required part of config file (default to Prefix)
                                           --              titleSlugPosition lookup can be moved to the required lookupAll above.
@@ -826,8 +907,6 @@ parseConfig ephemeral = (mapFst (const "Failed to parse JSON") . parseJSON Virtu
                                             , repo                 = r
                                             , defaultRemote        = dr
                                             , mainBranch           = mb
-                                            , defaultProject       = dp
-                                            , defaultParentIssue   = dpi
                                             , requestTeams         = at
                                             , requestUsers         = au
                                             , handPickedTeams      = hpt
@@ -837,6 +916,7 @@ parseConfig ephemeral = (mapFst (const "Failed to parse JSON") . parseJSON Virtu
                                             , commentOnRequest     = ca
                                             , branchParsing        = bp
                                             , issuePreference      = ipr
+                                            , issueConfig          = icfg
                                             , titleSlugPosition    = tsp
                                             , bugfixPRTitlePrefix  = bf
                                             , addPrTreeDescription = prt
@@ -881,8 +961,6 @@ simpleDefaults =
       , repo                 = "repo"
       , defaultRemote        = "origin"
       , mainBranch           = "main"
-      , defaultProject       = Nothing
-      , defaultParentIssue   = Nothing
       , requestTeams         = True
       , requestUsers         = True
       , handPickedTeams      = False
@@ -892,6 +970,7 @@ simpleDefaults =
       , commentOnRequest     = None
       , branchParsing        = None
       , issuePreference      = Github
+      , issueConfig          = GithubIssues (MkIssueConfig Nothing Nothing)
       , titleSlugPosition    = Prefix
       , bugfixPRTitlePrefix  = Nothing
       , addPrTreeDescription = False

@@ -59,11 +59,7 @@ Show IssueCategory where
 maybeParentIssuePrompt : Config =>
                          Octokit =>
                          Promise' (Maybe GHIssue)
-maybeParentIssuePrompt @{config} =
-  case config.defaultParentIssue of
-       Nothing => pure Nothing
-       Just defaultParentIssueNum => goWithIssueNum defaultParentIssueNum
-
+maybeParentIssuePrompt @{config} = go config.issueConfig
   where
     clearDefaultPrompt : GHIssue -> Promise' ()
     clearDefaultPrompt issue = do
@@ -83,6 +79,13 @@ maybeParentIssuePrompt @{config} =
                       pure Nothing
       pure $ Just issue
 
+    go : PlatformIssueConfig i -> Promise' (Maybe GHIssue)
+    go (JiraIssues _) = pure Nothing
+    go (GithubIssues c) =
+          case c.defaultParentIssue of
+               Nothing => pure Nothing
+               Just defaultParentIssueNum => goWithIssueNum defaultParentIssueNum
+
 export
 createNewIssueWithMessage : Config =>
                             Octokit =>
@@ -92,11 +95,13 @@ createNewIssueWithMessage : Config =>
                          -> (project : Maybe ProjectRef)
                          -> Promise' GHIssue
 createNewIssueWithMessage @{config} message baseBranchGuess issueTitle' project = do
+  let Github = config.issuePreference
+    | Jira => reject "issue creation is only supported for Github currently"
   when (config.branchParsing == Jira) $ do
     renderIO $
       theme Warning (reflow """
                             You are about to create a GitHub issue \
-                            (Jira issue creation is not yet supported)\
+                            (but branch parsing is configured for Jira)\
                             """)
     True <- yesNoPrompt "Do you want to continue?"
       | False => reject "Issue creation aborted."
