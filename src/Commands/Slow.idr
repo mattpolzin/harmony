@@ -3,6 +3,7 @@ module Commands.Slow
 import Data.Config
 import Data.GHIssue
 import Data.List
+import Data.Project
 import Data.Promise
 import Data.String
 
@@ -42,6 +43,8 @@ slowStartWork : Config =>
              -> {default False stubIssueOut : Bool}
              -> Promise' ()
 slowStartWork @{config} issue {stubIssueOut} = do
+  let Just issueConfig = ghIssueConfig config.issueConfig
+    | Nothing => reject "slow command only supports Github Issues for now"
   -- we set the default parent issue in the config so that future calls to
   -- `quick` will create issues under this project.
   renderIO $
@@ -84,7 +87,7 @@ slowStartWork @{config} issue {stubIssueOut} = do
     log normal {newline=False} $ renderString progressDot
     createIssue config.org
                 config.repo
-                config.defaultProject
+                issueConfig.defaultProject
                 (Just issue.reference)
                 title
                 ""

@@ -143,13 +143,14 @@ addIgnoredPRs config is =
 export
 setDefaultParentIssue : Config -> GHIssueRef -> Promise' Config
 setDefaultParentIssue config issue =
-  let config' = { defaultParentIssue := Just issue.number } config
+  -- TODO: swap out `id` for an update of the jira case
+  let config' = updateIssueConfig config { defaultParentIssue := Just issue.number } id
   in  writeConfig config'
 
 export
 clearDefaultParentIssue : Config -> Promise' Config
 clearDefaultParentIssue config =
-  let config' = { defaultParentIssue := Nothing } config
+  let config' = updateIssueConfig config { defaultParentIssue := Nothing } { defaultParentIssue := Nothing }
   in  writeConfig config'
 
 ||| Determine if any configuration settings are inconsistent with each other or result in
@@ -246,16 +247,38 @@ propSetter p@CommentOnRequest     =
 propSetter p@ParseBranchStrategy  =
   update (parseBranchConfig . toLower) (\s => { branchParsing := s })
 propSetter p@IssuePreference  =
-  update (parseIssuePlatform . toLower) (\s => { issuePreference := s })
+  update (parseIssuePlatform . toLower) (\s => { issuePreference := s, issueConfig := empty })
 propSetter p@SlugTitlePosition  =
   update (parseTitleSlugPosition . toLower) (\s => { titleSlugPosition := s })
 propSetter p@DefaultProject       =
-  \config => defaultUpdate p (map Just . projectByNumber config.repoProjects <=< parsePositive) (\p => { defaultProject := p }) config
+  \config,str =>
+    updateIssueConfig' config 
+     (\issueConfig => 
+           let parse = defaultParser p (map Just . projectByNumber config.repoProjects <=< parsePositive)
+               project = parse str
+           in  (\pr => { defaultProject := pr } issueConfig) <$> project
+     )
+     (\issueConfig => 
+           let parse = defaultParser p (Just . Just)
+               project = parse str
+           in  (\pr => { defaultProject := pr } issueConfig) <$> project
+     )
     where
       projectByNumber : List ProjectRef -> Nat -> Maybe ProjectRef
       projectByNumber xs n = find (\p => p.number == cast n) xs
 propSetter p@DefaultParentIssue   =
-  \config => defaultUpdate p (map Just . parsePositive) (\i => { defaultParentIssue := i }) config
+  \config,str =>
+    updateIssueConfig' config 
+     (\issueConfig => 
+           let parse = defaultParser p (map Just . parsePositive)
+               parentIssue = parse str
+           in  (\pi => { defaultParentIssue := pi } issueConfig) <$> parentIssue
+     )
+     (\issueConfig => 
+           let parse = defaultParser p (Just . Just)
+               parentIssue = parse str
+           in  (\pi => { defaultParentIssue := pi } issueConfig) <$> parentIssue
+     )
 
 ||| Attempt to set a property and value given String representations.
 ||| After setting, write the config and return the updated result.
@@ -282,8 +305,8 @@ propGetter BugfixPRTitlePrefix  = show . bugfixPRTitlePrefix
 propGetter AddPrTreeDescription = show . addPrTreeDescription
 propGetter DefaultRemote        = show . defaultRemote
 propGetter MainBranch           = show . mainBranch
-propGetter DefaultProject       = show . defaultProject
-propGetter DefaultParentIssue   = show . defaultParentIssue
+propGetter DefaultProject       = (\c => showDefaultProject c.issueConfig)
+propGetter DefaultParentIssue   = (\c => showDefaultParentIssue c.issueConfig)
 propGetter ThemeProp            = show . theme
 propGetter GithubPAT            = maybe "Not set (will use $GITHUB_PAT or $GH_TOKEN environment variable)" show . githubPAT
 propGetter JiraPAT              = maybe "Not required and not set (will use $JIRA_API_TOKEN or $ATLASSIAN_API_TOKEN environment variable)" show . jiraPAT
@@ -460,6 +483,7 @@ createConfig verbosity envGithubPAT ttyStdout terminalColors terminalColumns edi
   let githubUser = Just githubUser
   let titleSlugPosition = Prefix
   let issuePreference = Github
+  let issueConfig = empty
   let jiraPAT = Nothing
   let jiraUser = Nothing
   let jiraDomain = Nothing
@@ -471,13 +495,12 @@ createConfig verbosity envGithubPAT ttyStdout terminalColors terminalColumns edi
     , repo
     , defaultRemote
     , mainBranch
-    , defaultProject
-    , defaultParentIssue
     , requestTeams
     , requestUsers
     , commentOnRequest
     , branchParsing
     , issuePreference
+    , issueConfig
     , titleSlugPosition
     , bugfixPRTitlePrefix
     , addPrTreeDescription
