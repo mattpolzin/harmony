@@ -68,15 +68,15 @@ Current Configuration:
                 repo: harmony
        defaultRemote: origin
           mainBranch: main
-      defaultProject: not set
-  defaultParentIssue: not set
+      defaultProject: Not set
+  defaultParentIssue: Not set
         requestTeams: True
         requestUsers: False
     commentOnRequest: at-mention
        branchParsing: github
     issuePreference : github
    titleSlugPosition: prefix
- bugfixPRTitlePrefix: not set
+ bugfixPRTitlePrefix: Not set
 addPrTreeDescription: False
      handPickedTeams: False
            teamSlugs: none
@@ -88,8 +88,8 @@ addPrTreeDescription: False
         repoProjects: [456] test project
           orgMembers: none
           ignoredPRs: none
-           githubPAT: not set (will use $GITHUB_PAT or $GH_TOKEN environment variable)
-          githubUser: not set
-             jiraPAT: not required and not set (will use $JIRA_API_TOKEN or $ATLASSIAN_API_TOKEN environment variable)
-            jiraUser: not set
-          jiraDomain: not set
+           githubPAT: Not set (will use $GITHUB_PAT or $GH_TOKEN environment variable)
+          githubUser: Not set
+             jiraPAT: Not required and not set (will use $JIRA_API_TOKEN or $ATLASSIAN_API_TOKEN environment variable)
+            jiraUser: Not set
+          jiraDomain: Not set
