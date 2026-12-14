@@ -158,16 +158,28 @@ clearDefaultParentIssue config =
 checkConfigConsistency : Config -> Either (Doc AnsiStyle) ()
 checkConfigConsistency config = do
   checkRequestSettings config
-  -- other checks...
+  checkIssueSettings config
   where
     checkRequestSettings : Config -> Either (Doc AnsiStyle) ()
     checkRequestSettings config =
       if not (config.requestTeams || config.requestUsers)
          then Left $ (annotate (color Yellow) . hsep $ [
                 "`requestUsers` and `requestTeams` are both False."
-              , "This means `harmony request` commands will only ever request reviews from users that are specified with the `+<userlogin>` syntax."
-              , "More commonly, you want Harmony to at least request review for either a team or a user from a team when you say `harmony request teamname`;"
-              , "It's suggested to either `harmony config requestUsers true` or `harmony config requestTeams true` (or both)."
+              , reflow "This means `harmony request` commands will only ever request reviews from users that are specified with the `+<userlogin>` syntax."
+              , reflow "More commonly, you want Harmony to at least request review for either a team or a user from a team when you say `harmony request teamname`;"
+              , reflow "It's suggested to either `harmony config requestUsers true` or `harmony config requestTeams true` (or both)."
+              ]) <+> hardline
+         else Right ()
+
+    checkIssueSettings : Config -> Either (Doc AnsiStyle) ()
+    checkIssueSettings config =
+      let jiraWithGithub = config.issuePreference == Jira && config.branchParsing == Github
+          githubWithJira = config.issuePreference == Github && config.branchParsing == Jira
+      in if jiraWithGithub || githubWithJira
+         then Left $ (annotate (color Yellow) . hsep $ [
+                reflow "`issuePreference` is \{show config.issuePreference} and `branchParsing` is \{show config.branchParsing}."
+              , reflow "This means harmony will create issues with one platform but only ever parse issue references in the other."
+              , reflow "Perhaps branch parsing of `both` would be preferable."
               ]) <+> hardline
          else Right ()
 
