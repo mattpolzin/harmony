@@ -12,10 +12,14 @@ ${harmony} config commentOnRequest
 ${harmony} config commentOnRequest none
 ${harmony} config commentOnRequest
 
+sed 's/"issuePreference":"github"/"issuePreference":"jira"/' harmony.json > h2.json
+mv h2.json harmony.json
 ${harmony} config branchParsing jira
 ${harmony} config branchParsing
 ${harmony} config branchParsing none
 ${harmony} config branchParsing
+sed 's/"issuePreference":"jira"/"issuePreference":"github"/' harmony.json > h2.json
+mv h2.json harmony.json
 
 ${harmony} config defaultRemote upstream
 ${harmony} config defaultRemote

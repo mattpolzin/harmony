@@ -1,0 +1,4 @@
+`issuePreference` is jira and `branchParsing` is github. This means harmony will
+create issues with one platform but only ever parse issue references in the
+other. Perhaps branch parsing of `both` would be preferable.
+
