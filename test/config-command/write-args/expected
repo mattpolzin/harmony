@@ -4,8 +4,12 @@ name
 none
 jira
 none
-"upstream"
+both
+jira
+"proj-1234"
+github
 [456] test project
+"upstream"
 "root"
 light
 xxxxxxxx (hidden)

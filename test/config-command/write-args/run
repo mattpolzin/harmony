@@ -18,14 +18,22 @@ ${harmony} config branchParsing jira
 ${harmony} config branchParsing
 ${harmony} config branchParsing none
 ${harmony} config branchParsing
+${harmony} config branchParsing both
+${harmony} config branchParsing
 sed 's/"issuePreference":"jira"/"issuePreference":"github"/' harmony.json > h2.json
 mv h2.json harmony.json
 
-${harmony} config defaultRemote upstream
-${harmony} config defaultRemote
-
+${harmony} config issuePreference jira
+${harmony} config issuePreference
+${harmony} config defaultProject PROJ-1234
+${harmony} config defaultProject
+${harmony} config issuePreference github
+${harmony} config issuePreference
 ${harmony} config defaultProject 456
 ${harmony} config defaultProject
+
+${harmony} config defaultRemote upstream
+${harmony} config defaultRemote
 
 ${harmony} config mainBranch root
 ${harmony} config mainBranch
