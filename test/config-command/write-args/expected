@@ -6,9 +6,11 @@ jira
 none
 both
 jira
-"proj-1234"
+"PROJ"
+"TASK-123"
 github
 [456] test project
+123
 "upstream"
 "root"
 light

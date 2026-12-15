@@ -235,7 +235,7 @@ defaultParser p f str =
   if propIsOptional prop
      then case (toLower str) of
                "none" =>  Just Nothing
-               str => f str
+               _ => f str
      else f str
 
 defaultUpdate : SettableProp n h -> (String -> Maybe (Maybe a)) -> (Maybe a -> b -> b) -> b -> String -> Maybe b

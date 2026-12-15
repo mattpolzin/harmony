@@ -25,12 +25,16 @@ mv h2.json harmony.json
 
 ${harmony} config issuePreference jira
 ${harmony} config issuePreference
-${harmony} config defaultProject PROJ-1234
+${harmony} config defaultProject PROJ
 ${harmony} config defaultProject
+${harmony} config defaultParentIssue TASK-123
+${harmony} config defaultParentIssue
 ${harmony} config issuePreference github
 ${harmony} config issuePreference
 ${harmony} config defaultProject 456
 ${harmony} config defaultProject
+${harmony} config defaultParentIssue 123
+${harmony} config defaultParentIssue
 
 ${harmony} config defaultRemote upstream
 ${harmony} config defaultRemote
