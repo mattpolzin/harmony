@@ -4,8 +4,14 @@ name
 none
 jira
 none
+both
+jira
+"PROJ"
+"TASK-123"
+github
+[456] test project
+123
 "upstream"
-Just [456] test project
 "root"
 light
 xxxxxxxx (hidden)

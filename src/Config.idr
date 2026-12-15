@@ -143,13 +143,14 @@ addIgnoredPRs config is =
 export
 setDefaultParentIssue : Config -> GHIssueRef -> Promise' Config
 setDefaultParentIssue config issue =
-  let config' = { defaultParentIssue := Just issue.number } config
+  -- TODO: swap out `id` for an update of the jira case
+  let config' = updateIssueConfig config { defaultParentIssue := Just issue.number } id
   in  writeConfig config'
 
 export
 clearDefaultParentIssue : Config -> Promise' Config
 clearDefaultParentIssue config =
-  let config' = { defaultParentIssue := Nothing } config
+  let config' = updateIssueConfig config { defaultParentIssue := Nothing } { defaultParentIssue := Nothing }
   in  writeConfig config'
 
 ||| Determine if any configuration settings are inconsistent with each other or result in
@@ -157,16 +158,28 @@ clearDefaultParentIssue config =
 checkConfigConsistency : Config -> Either (Doc AnsiStyle) ()
 checkConfigConsistency config = do
   checkRequestSettings config
-  -- other checks...
+  checkIssueSettings config
   where
     checkRequestSettings : Config -> Either (Doc AnsiStyle) ()
     checkRequestSettings config =
       if not (config.requestTeams || config.requestUsers)
          then Left $ (annotate (color Yellow) . hsep $ [
                 "`requestUsers` and `requestTeams` are both False."
-              , "This means `harmony request` commands will only ever request reviews from users that are specified with the `+<userlogin>` syntax."
-              , "More commonly, you want Harmony to at least request review for either a team or a user from a team when you say `harmony request teamname`;"
-              , "It's suggested to either `harmony config requestUsers true` or `harmony config requestTeams true` (or both)."
+              , reflow "This means `harmony request` commands will only ever request reviews from users that are specified with the `+<userlogin>` syntax."
+              , reflow "More commonly, you want Harmony to at least request review for either a team or a user from a team when you say `harmony request teamname`;"
+              , reflow "It's suggested to either `harmony config requestUsers true` or `harmony config requestTeams true` (or both)."
+              ]) <+> hardline
+         else Right ()
+
+    checkIssueSettings : Config -> Either (Doc AnsiStyle) ()
+    checkIssueSettings config =
+      let jiraWithGithub = config.issuePreference == Jira && config.branchParsing == Github
+          githubWithJira = config.issuePreference == Github && config.branchParsing == Jira
+      in if jiraWithGithub || githubWithJira
+         then Left $ (annotate (color Yellow) . hsep $ [
+                reflow "`issuePreference` is \{show config.issuePreference} and `branchParsing` is \{show config.branchParsing}."
+              , reflow "This means harmony will create issues with one platform but only ever parse issue references in the other."
+              , reflow "Perhaps branch parsing of `both` would be preferable."
               ]) <+> hardline
          else Right ()
 
@@ -222,7 +235,7 @@ defaultParser p f str =
   if propIsOptional prop
      then case (toLower str) of
                "none" =>  Just Nothing
-               str => f str
+               _ => f str
      else f str
 
 defaultUpdate : SettableProp n h -> (String -> Maybe (Maybe a)) -> (Maybe a -> b -> b) -> b -> String -> Maybe b
@@ -246,16 +259,38 @@ propSetter p@CommentOnRequest     =
 propSetter p@ParseBranchStrategy  =
   update (parseBranchConfig . toLower) (\s => { branchParsing := s })
 propSetter p@IssuePreference  =
-  update (parseIssuePlatform . toLower) (\s => { issuePreference := s })
+  update (parseIssuePlatform . toLower) (\s => { issuePreference := s, issueConfig := empty })
 propSetter p@SlugTitlePosition  =
   update (parseTitleSlugPosition . toLower) (\s => { titleSlugPosition := s })
 propSetter p@DefaultProject       =
-  \config => defaultUpdate p (map Just . projectByNumber config.repoProjects <=< parsePositive) (\p => { defaultProject := p }) config
+  \config,str =>
+    updateIssueConfig' config 
+     (\issueConfig => 
+           let parse = defaultParser p (map Just . projectByNumber config.repoProjects <=< parsePositive)
+               project = parse str
+           in  (\pr => { defaultProject := pr } issueConfig) <$> project
+     )
+     (\issueConfig => 
+           let parse = defaultParser p (Just . Just)
+               project = parse str
+           in  (\pr => { defaultProject := pr } issueConfig) <$> project
+     )
     where
       projectByNumber : List ProjectRef -> Nat -> Maybe ProjectRef
       projectByNumber xs n = find (\p => p.number == cast n) xs
 propSetter p@DefaultParentIssue   =
-  \config => defaultUpdate p (map Just . parsePositive) (\i => { defaultParentIssue := i }) config
+  \config,str =>
+    updateIssueConfig' config 
+     (\issueConfig => 
+           let parse = defaultParser p (map Just . parsePositive)
+               parentIssue = parse str
+           in  (\pi => { defaultParentIssue := pi } issueConfig) <$> parentIssue
+     )
+     (\issueConfig => 
+           let parse = defaultParser p (Just . Just)
+               parentIssue = parse str
+           in  (\pi => { defaultParentIssue := pi } issueConfig) <$> parentIssue
+     )
 
 ||| Attempt to set a property and value given String representations.
 ||| After setting, write the config and return the updated result.
@@ -282,8 +317,8 @@ propGetter BugfixPRTitlePrefix  = show . bugfixPRTitlePrefix
 propGetter AddPrTreeDescription = show . addPrTreeDescription
 propGetter DefaultRemote        = show . defaultRemote
 propGetter MainBranch           = show . mainBranch
-propGetter DefaultProject       = show . defaultProject
-propGetter DefaultParentIssue   = show . defaultParentIssue
+propGetter DefaultProject       = (\c => showDefaultProject c.issueConfig)
+propGetter DefaultParentIssue   = (\c => showDefaultParentIssue c.issueConfig)
 propGetter ThemeProp            = show . theme
 propGetter GithubPAT            = maybe "Not set (will use $GITHUB_PAT or $GH_TOKEN environment variable)" show . githubPAT
 propGetter JiraPAT              = maybe "Not required and not set (will use $JIRA_API_TOKEN or $ATLASSIAN_API_TOKEN environment variable)" show . jiraPAT
@@ -460,6 +495,7 @@ createConfig verbosity envGithubPAT ttyStdout terminalColors terminalColumns edi
   let githubUser = Just githubUser
   let titleSlugPosition = Prefix
   let issuePreference = Github
+  let issueConfig = empty
   let jiraPAT = Nothing
   let jiraUser = Nothing
   let jiraDomain = Nothing
@@ -471,13 +507,12 @@ createConfig verbosity envGithubPAT ttyStdout terminalColors terminalColumns edi
     , repo
     , defaultRemote
     , mainBranch
-    , defaultProject
-    , defaultParentIssue
     , requestTeams
     , requestUsers
     , commentOnRequest
     , branchParsing
     , issuePreference
+    , issueConfig
     , titleSlugPosition
     , bugfixPRTitlePrefix
     , addPrTreeDescription

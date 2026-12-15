@@ -677,6 +677,7 @@ slow @{config} (a ::: a') =
   let args = (a :: a')
       stubIssueOut = isJust $ find (\case Stub => True; _ => False) args
   in do
+    when (config.issuePreference == Jira) $ reject "slow currently only supports Github Issues"
     let requestedIssue = maybe NoInfo id $ issueArg args
     issue <- case requestedIssue of
                   NoInfo           => defaultParentIssue
@@ -693,6 +694,6 @@ slow @{config} (a ::: a') =
   where
     defaultParentIssue : Promise' GHIssue
     defaultParentIssue = do
-      let Just issueNum = config.defaultParentIssue
+      let Just issueNum = (ghIssueConfig config.issueConfig) >>= IssueConfig.defaultParentIssue 
         | Nothing => reject "The slow command requires an issue to start working on unless a defaultParentIssue is already set."
       getIssue config.org config.repo (show issueNum)

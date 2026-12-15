@@ -149,7 +149,7 @@ allSettableProps : (s : CompletionStyle) -> List CompletionResult
 allSettableProps s = completionResult . mapSnd plain <$> settablePropNamesAndHelp
   where
     plain : Doc ann -> String
-    plain = renderString . layoutCompact . unAnnotate
+    plain = renderString . layoutUnbounded . unAnnotate
 
 allSettableValuesForProp : (s : CompletionStyle) -> (propName : String) -> List CompletionResult
 allSettableValuesForProp s n with (settablePropNamed n)
