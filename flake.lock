@@ -65,6 +65,22 @@
         "type": "github"
       }
     },
+    "flake-compat_2": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1767039857,
+        "narHash": "sha256-vNpUSpF5Nuw8xvDLj2KCwwksIbjua2LZCqhV1LNRDns=",
+        "owner": "NixOS",
+        "repo": "flake-compat",
+        "rev": "5edf11c44bc78a0d334f6334cdaf7d60d732daab",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "flake-compat",
+        "type": "github"
+      }
+    },
     "flake-utils": {
       "inputs": {
         "systems": "systems"
@@ -185,23 +201,24 @@
         ]
       },
       "locked": {
-        "lastModified": 1796738831,
-        "narHash": "sha256-vHVlZKwahL8BIhppxZKswjdVOR68XpVS5B3QVOLmXsA=",
+        "lastModified": 1797162907,
+        "narHash": "sha256-VVzuNVBVB331Sy4Akul04EnWIWS39tyoymcPlhFBq88=",
         "owner": "idris-lang",
         "repo": "idris2",
-        "rev": "cecc1d5d9dfda1c976385da7a61c38da631f7b18",
+        "rev": "3c872b80521213a3baf5edbf132421e2c13499a0",
         "type": "github"
       },
       "original": {
         "owner": "idris-lang",
         "repo": "idris2",
-        "rev": "cecc1d5d9dfda1c976385da7a61c38da631f7b18",
+        "rev": "3c872b80521213a3baf5edbf132421e2c13499a0",
         "type": "github"
       }
     },
     "idris2Lsp": {
       "inputs": {
         "alejandra": "alejandra",
+        "flake-compat": "flake-compat_2",
         "idris": [
           "packageset",
           "idris2"
@@ -214,17 +231,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1785568192,
-        "narHash": "sha256-2bzsSxoI1JAIimxg91PT0ft4GAhgl99NJfCNk+vvsew=",
+        "lastModified": 1797079051,
+        "narHash": "sha256-kOw3O8tF6vqZr0aLqECQmI2BvxXQgnky97kUMR8d8fk=",
         "owner": "idris-community",
         "repo": "idris2-lsp",
-        "rev": "9a2f0ad6a95815fe3ed438ddba08c95574a4de54",
+        "rev": "935bf4d89963a670f8fc8289019bbee4a3c85a39",
         "type": "github"
       },
       "original": {
         "owner": "idris-community",
         "repo": "idris2-lsp",
-        "rev": "9a2f0ad6a95815fe3ed438ddba08c95574a4de54",
+        "rev": "935bf4d89963a670f8fc8289019bbee4a3c85a39",
         "type": "github"
       }
     },
@@ -303,11 +320,11 @@
     "idris2PackDbSrc": {
       "flake": false,
       "locked": {
-        "lastModified": 1796797799,
-        "narHash": "sha256-AgCzcYvdTiWwZ8uy0GxQpsiWaALA/ZcZMsMrdj0g8cY=",
+        "lastModified": 1797246625,
+        "narHash": "sha256-FPiE1NcQkXlanmpTzLXzdGHlQUEIEtiZ73oUhmGi0W4=",
         "owner": "stefan-hoeck",
         "repo": "idris2-pack-db",
-        "rev": "b3186c814c5690b80a95b92caf1d4da963b51109",
+        "rev": "f391cc7029fdc8afc8f0312379ba9dce65aeec07",
         "type": "github"
       },
       "original": {
@@ -385,11 +402,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1796739320,
-        "narHash": "sha256-rBwpUr767wnbGsb/7X+EfDzkbY//HPduw1gSK2M5jGI=",
+        "lastModified": 1797024251,
+        "narHash": "sha256-9VCZAHS3oQT7vzDKhjNkBHUmtvBx/83xRaDsR0+qYyc=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "9215894a320ddc5c43b6bae70a5aee66b7fe061a",
+        "rev": "5845f98838c97f955775009bea141c8e442b692c",
         "type": "github"
       },
       "original": {
@@ -401,11 +418,11 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1796739320,
-        "narHash": "sha256-rBwpUr767wnbGsb/7X+EfDzkbY//HPduw1gSK2M5jGI=",
+        "lastModified": 1797024251,
+        "narHash": "sha256-9VCZAHS3oQT7vzDKhjNkBHUmtvBx/83xRaDsR0+qYyc=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "9215894a320ddc5c43b6bae70a5aee66b7fe061a",
+        "rev": "5845f98838c97f955775009bea141c8e442b692c",
         "type": "github"
       },
       "original": {
@@ -423,11 +440,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1796866400,
-        "narHash": "sha256-YB0MOfhIqbJjVKJqkG/uhQldM/M/6QspdubzwbaxLJg=",
+        "lastModified": 1797298380,
+        "narHash": "sha256-sReH8pX0NOkQDXqUlOaVJqERKMePzVDw0hkW1NS4kts=",
         "owner": "mattpolzin",
         "repo": "nix-idris2-packages",
-        "rev": "7f70f5e03c61772922502d71558cdc1edec959c7",
+        "rev": "efd40d5133e68bfec31e554b87ec4bd803ec8b77",
         "type": "github"
       },
       "original": {
@@ -500,11 +517,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1783131791,
-        "narHash": "sha256-L3hFw8iy17YLIRUNSK/FQThz0Qr+gSMNsQ4sYOaGw2o=",
+        "lastModified": 1797302523,
+        "narHash": "sha256-poJUrPgLxbTPqbK0wAtg4aoVv7kjoqmaEh/OM0O0deU=",
         "owner": "mattpolzin",
         "repo": "idris2-type-test",
-        "rev": "5a26f199f17b525755164ac39d52414656b0e7f9",
+        "rev": "ca8a55fa143ae8d8287e27c693bfe3eaeb525d4b",
         "type": "github"
       },
       "original": {
