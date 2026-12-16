@@ -12,6 +12,16 @@ const jira_config = (username, token, hostname) => {
 
 const jira_hostname = (config) => config.hostname
 
+const jira_get_project = (config, projectIdOrKey, onSuccess, onFailure) =>
+  idris__jira_request(
+      config
+    , `/rest/api/3/project/${projectIdOrKey}`
+    , 'GET'
+    , {}
+    , r => onSuccess(r)()
+    , e => onFailure(e)()
+  )
+
 const jira_list_issue_refs = (config, jql, onSuccess, onFailure) =>
   idris__jira_request(
       config
@@ -43,6 +53,16 @@ const jira_get_me = (config, onSuccess, onFailure) =>
     , r => onSuccess(r)()
     , e => onFailure(e)()
   )
+
+//const jira_create_issue = (config, onSuccess, onFailure) =>
+//  idris__jira_request(
+//      config
+//    , '/rest/api/3/issue'
+//    , 'POST'
+//    , { /* todo: body */ }
+//    , r => onSuccess(JSON.stringify(JSON.parse(r)["issues"]))()
+//    , e => onFailure(e)()
+//  )
 
 const idris__jira_request = (config, path, method, bodyObj, onSuccess, onFailure) => {
   const bodyData = JSON.stringify(bodyObj)

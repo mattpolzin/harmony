@@ -1,9 +1,10 @@
 module FFI.Jira
 
+import Data.JiraIssue
+import Data.Project
 import Data.Promise
 import Data.String
 import Data.User
-import Data.JiraIssue
 import FFI
 import JSON.Parser
 
@@ -113,6 +114,22 @@ prim__getMe : Ptr JiraRef
                 -> (onSuccess : String -> PrimIO ())
                 -> (onFailure : String -> PrimIO ())
                 -> PrimIO ()
+
+%foreign jira_ffi "get_project"
+prim__getProject : Ptr JiraRef
+                -> (projectKey : String)
+                -> (onSuccess : String -> PrimIO ())
+                -> (onFailure : String -> PrimIO ())
+                -> PrimIO ()
+
+||| Get a project ref by its key (aka slug).
+export
+getProjectRef : Jira =>
+                (prokectKey : String)
+             -> Promise String ProjectRef
+getProjectRef @{JConfig ptr} projectKey = do
+  jsonStr <- promiseIO $ prim__getProject ptr projectKey
+  either $ parseProjectRefString jsonStr
 
 export
 getSelf : Jira =>
