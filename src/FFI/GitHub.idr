@@ -337,7 +337,7 @@ createIssue : Octokit =>
          -> Promise String GHIssue
 createIssue owner repo project parentIssue title body = do
   repoId <- getRepoGraphQLId owner repo
-  createIssue' repoId (GQLId . graphQlId <$> project) (GQLId . graphQlId <$> parentIssue) title body
+  createIssue' repoId (GQLId . id <$> project) (GQLId . graphQlId <$> parentIssue) title body
 
 %foreign okit_ffi "create_comment"
 prim__createComment : Ptr OctokitRef 

@@ -13,16 +13,16 @@ import Language.JSON.Accessors
 public export
 record ProjectRef where
   constructor MkProjectRef
-  ||| The project's opaque GraphQL identifier
-  graphQlId        : String
-  ||| The project's "number" (as seen in URIs referring to the project)
-  number           : Integer
+  ||| The project's opaque GitHub GraphQL id or Jira project slug
+  id        : String
+  ||| The project's "number" or Jira id (as seen in URIs referring to the project)
+  number    : Integer
   ||| The project's title
-  title            : String
+  title     : String
 
 export
 Show ProjectRef where
-  show (MkProjectRef graphQlId number title) = 
+  show (MkProjectRef id number title) = 
     "[\{show number}] \{title}"
 
 export
@@ -39,12 +39,14 @@ export
 parseProjectRef : JSON -> Either String ProjectRef
 parseProjectRef json =
  do projectRef <- object json
-    [id, projectNumber, projectTitle] <- lookupAll ["graphQlId", "number", "title"] projectRef
-    graphQlId   <- string id
+    [projectNumber, projectTitle] <- lookupAll ["number", "title"] projectRef
+    let (Just id) = lookup "id" projectRef <|> lookup "graphQlId" projectRef
+      | Nothing => Left "Needed 'id' or 'graphQlId' but found neither"
+    id   <- string id
     number      <- integer projectNumber
     title       <- string projectTitle
     pure $ MkProjectRef {
-        graphQlId
+        id
       , number
       , title
       }
@@ -63,7 +65,7 @@ parseProjectRefsString =
 
 export
 json : ProjectRef -> JSON
-json (MkProjectRef graphQlId number title) = JObject [("graphQlId", JString graphQlId), ("number", JInteger number), ("title", JString title)]
+json (MkProjectRef id number title) = JObject [("id", JString id), ("number", JInteger number), ("title", JString title)]
 
 public export
 record Project where
